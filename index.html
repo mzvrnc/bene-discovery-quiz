@@ -1,0 +1,123 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BENE · 體質探索</title><style>*{box-sizing:border-box}body{font:17px/1.6 system-ui,sans-serif;color:#263e35;background:#fafaf6;margin:0}main{max-width:640px;margin:auto;padding:32px 20px}h1{font-size:1.65rem;font-weight:550}button,select{font:inherit;color:inherit;background:white;border:1px solid #b6c6bc;border-radius:8px;padding:10px 16px;margin:4px;cursor:pointer}button:focus-visible,select:focus-visible{outline:3px solid teal}small{display:block;margin:18px 0}article{background:white;border-left:3px solid #86a490;padding:12px 18px;margin:12px 0}button[aria-pressed=true]{border:2px solid #315c46;background:#e5efe6}main{display:flex;flex-direction:column;min-height:100svh;box-sizing:border-box}footer{margin-top:auto;padding-top:36px}footer button{background:transparent;border:0;text-decoration:underline;text-underline-offset:4px;margin:0;padding:10px 0}</style><main id="app"></main><script>
+// Draft Discovery Card traits. Each row contains three independent frequency items.
+const types=[
+['氣虛質','Qi Deficiency','容易感到疲倦','feel tired easily','輕微活動後便感到氣促','feel short of breath after light activity','稍微活動就容易出汗','sweat easily with little exertion'],
+['陽虛質','Yang Deficiency','比身邊的人更怕冷','feel colder than people around you','手腳冰冷','have cold hands or feet','吃冷食後感到不適','feel uncomfortable after eating cold foods'],
+['陰虛質','Yin Deficiency','口乾或喉嚨乾','have a dry mouth or throat','手心或腳心發熱','feel warmth in your palms or soles','大便乾硬','have dry or hard stools'],
+['痰濕質','Phlegm-Dampness','感到身體沉重','feel heaviness in your body','喉嚨有痰','notice phlegm in your throat','覺得口中黏膩','notice a sticky feeling in your mouth'],
+['濕熱質','Damp-Heat','臉部容易出油','notice oily skin on your face','覺得口中有苦味','notice a bitter taste in your mouth','臉上長暗瘡','have facial breakouts'],
+['氣鬱質','Qi Stagnation','感到情緒低落','feel low in mood','容易憂慮','find yourself worrying','不自覺地嘆氣','find yourself sighing'],
+['血瘀質','Blood Stasis','覺得自己的面色晦暗','notice a dull complexion','輕微碰撞後便出現瘀青','bruise after minor bumps','眼下出現暗沉','notice dark circles under your eyes'],
+['平和質','Balanced','一整天精神穩定','have steady energy throughout the day','睡得安穩','sleep well','胃口良好','have a good appetite'],
+['特稟質','Special Constitution','出現過敏反應','experience allergic reactions','沒有感冒也會鼻癢或打噴嚏','have an itchy nose or sneeze even without a cold','皮膚容易受刺激','notice that your skin is easily irritated']
+];
+const app=document.querySelector('main');let en=0,i=0,a=[];
+const t=(z,e)=>en?e:z;
+function page(s){app.innerHTML='<b>BENE</b>'+s;document.documentElement.lang=en?'en':'zh-Hant';scrollTo(0,0);const h=app.querySelector('h1');h.tabIndex=-1;h.focus()}
+function btn(label,fn,parent=app){const b=document.createElement('button');b.textContent=label;b.onclick=fn;parent.append(b);return b}
+function home(){page('<h1>體質探索 · Body Constitution Discovery</h1><p>選擇語言 / Choose your language</p>');['繁體中文','English'].forEach((s,n)=>btn(s,()=>{en=n;i=0;a=[];intro()}))}
+function backButton(action) {
+  const footer = document.createElement('footer');
+  btn(t('返回上一題','Back'),action,footer);
+  app.append(footer);
+}
+function intro(){page('<h1>'+t('體質探索','Body Constitution Discovery')+'</h1><p>'+t('回想過去六個月的一般情況，回答以下 24 題。','Think about your usual experience over the past six months as you answer the 24 questions.')+'</p><small>'+t('測試版：評分屬初稿，結果只供探索體質。本預覽不會儲存答案。','Testing draft. Scores are provisional and intended for wellness exploration. This preview does not save answers.')+'</small>');btn(t('開始探索','Start quiz'),question);backButton(home)}
+const items = Array.from({length:27}, (_,n)=>[n%9,Math.floor(n/9)]).filter(([c])=>c!==7);
+const prompts = [
+  '你平日覺得精力充沛嗎？','你會比身邊的人更怕冷嗎？',
+  '你容易口乾或喉嚨乾嗎？','你會覺得身體沉重嗎？',
+  '你的臉容易出油嗎？','你會感到情緒低落嗎？',
+  '你會覺得自己的面色暗啞嗎？','你會出現過敏反應嗎？',
+  '你稍微活動一下就會氣喘嗎？','你的手腳會冰冷嗎？',
+  '你會覺得手心或腳心發熱嗎？','你會覺得喉嚨有痰嗎？',
+  '你會覺得嘴裏有苦味嗎？','你有多常感到焦慮不安或精神鬱悶？',
+  '你輕輕碰撞一下就會有瘀青嗎？','沒有感冒時，你也會鼻癢或打噴嚏嗎？',
+  '你稍微活動一下就會出汗嗎？','你吃了冷的食物後會感到不適嗎？',
+  '你的大便會乾硬嗎？','你會覺得嘴裏黏黏的嗎？',
+  '你的臉上會長暗瘡嗎？','你會不自覺地嘆氣嗎？',
+  '你容易有黑眼圈嗎？','你的皮膚容易受到刺激嗎？'
+];
+function question() {
+  const [c,j]=items[i];
+  const trait=i===0?'have enough energy for your usual daily activities':types[c][3+j*2];
+  const progress=t('第 '+(i+1)+' 題，共 24 題','Question '+(i+1)+' of 24');
+  page('<small>'+progress+'</small><h1>'+t(prompts[i],'How often do you '+trait+'?')+'</h1>');
+  const labels=en?['Never','Rarely','Sometimes','Often','Almost always']:['從不','很少','有時','經常','總是'];
+  labels.forEach((label,n)=>{
+    const choice=btn(label,()=>{
+      a[i]=n;
+      if(i===items.length-1) result(scores(a));
+      else {i++;question()}
+    });
+    choice.setAttribute('aria-pressed',String(a[i]===n));
+  });
+  backButton(()=>{if(i){i--;question()}else intro()});
+}
+
+const descriptions = [
+ ['氣虛質的人較容易感到疲倦，平日做事時可能覺得力不從心。即使只是走一小段路，也可能比平常容易氣喘或出汗。','People with this tendency may tire easily during everyday tasks. Even a short walk may leave them breathless or bring on sweating.'],
+ ['陽虛質的人對寒冷較敏感。即使身邊的人覺得室溫舒適，自己仍可能覺得冷，尤其是手腳。吃了冷的食物後，也可能感到不適。','People with this tendency may feel cold in a room others find comfortable, especially in their hands and feet. Cold foods may also feel uncomfortable.'],
+ ['陰虛質常見的表現是口乾、喉嚨乾，或大便偏乾硬。有些人也會覺得手心或腳心發熱，乾燥感和熱感可以同時出現。','Dryness may show up as a dry mouth or throat, or as hard, dry stools. Some people also notice warmth in their palms or soles alongside the dryness.'],
+ ['痰濕質的人可能覺得身體沉重，活動時有種拖着身體走的感覺。部分人還會覺得喉嚨有痰，或口中黏膩、不清爽。','Movement may take extra effort because the body feels heavy. Some people also notice phlegm in the throat or a lingering sticky feeling in the mouth.'],
+ ['濕熱質的表現可見於皮膚和口腔。臉部可能容易泛油光，亦可能反覆長暗瘡。有些人還會覺得口中帶苦味。','This tendency can show up as an oily sheen on the face or recurring breakouts. Some people also notice a bitter taste in the mouth.'],
+ ['氣鬱質的人心情可能較容易低落，遇到事情時容易反覆掛心，久久未能放下。有時即使沒有刻意去想，也會不自覺地嘆氣。','A low mood may come with worries that linger long after an event. Some people also find themselves sighing without realising it.'],
+ ['血瘀質的常見表現包括面色較暗啞，或眼下的暗沉較明顯。部分人也容易出現瘀青，有時只是輕輕碰撞，皮膚便會留下瘀痕。','The complexion may look dull, or dark circles may be more noticeable under the eyes. Some people also bruise easily, even after a light bump.'],
+ ['平和質的人通常有足夠精力應付日常活動，精神狀態也較穩定。睡得安穩、胃口良好，亦是這類體質的常見表現。','People with this tendency generally have steady energy for everyday activities. Restful sleep and a good appetite are also common features.'],
+ ['特稟質的人可能較容易出現過敏反應，例如沒有感冒也會鼻癢、打噴嚏，或皮膚容易受到刺激。每個人敏感的情況和誘因都可能不同。','People with this tendency may experience allergic reactions, itchy noses or sneezing even without a cold. Skin may also be easily irritated. Triggers vary from person to person.']
+];
+// Preview coefficients in hundredths, in the same trait order as each row.
+const weights = [
+  [85,85,70], [85,85,70], [85,100,70],
+  [100,85,70], [85,85,70], [85,70,85],
+  [100,85,70], [100,85,85], [100,85,70]
+];
+function scores(values) {
+  if (values.length !== items.length || items.some((_,n)=>!Number.isInteger(values[n]) || values[n]<0 || values[n]>4)) return [];
+  const evidence = types.map(()=>[]);
+  items.forEach(([c,j],n)=>{ evidence[c][j] = n===0 ? 4-values[n] : values[n]; });
+  // Preview interpretation: often/always for energy, never/rarely for all other signs.
+  if (values[0]>=3 && values.slice(1).every(v=>v<=1)) return [[7,null]];
+  const qualified = [];
+  evidence.forEach((signs,c)=>{
+    if (!signs.length) return;
+    const w = weights[c];
+    const total = signs.reduce((sum,v,j)=>sum+v*w[j],0)*25 / w.reduce((sum,v)=>sum+v,0);
+    // Draft minimum for these shortened subscales, not the original pattern-specific gates.
+    if (signs.filter(v=>v>=2).length>=2 && total >= (c===6 ? 50 : 55)) qualified.push([c,total]);
+  });
+  return qualified.sort((left,right)=>right[1]-left[1]);
+}
+const pairings = [
+ ['雞肉、小米、淮山、南瓜','Chicken, millet, Chinese yam, pumpkin','黃芪、黨參、紅棗','Astragalus, codonopsis, red dates'],
+ ['羊肉、核桃、栗子、韭菜','Lamb, walnut, chestnut, chives','生薑、肉桂、小茴香','Ginger, cinnamon, fennel'],
+ ['鴨肉、雪梨、百合、桑椹','Duck, pear, lily bulb, mulberry','石斛、麥冬、玉竹',"Dendrobium, ophiopogon root, Solomon’s seal"],
+ ['雞胸肉、白蘿蔔、薏米、赤小豆','Chicken breast, white radish, coix seed, rice bean','陳皮、茯苓、荷葉','Aged tangerine peel, poria, lotus leaf'],
+ ['瘦豬肉、冬瓜、綠豆、青瓜','Lean pork, winter melon, mung beans, cucumber','蒲公英、赤小豆、菊花','Dandelion, rice bean, chrysanthemum'],
+ ['蚌肉、柑橘、白蘿蔔、茼蒿','Clam, citrus, white radish, crown daisy','玫瑰花、陳皮、佛手、綠萼梅','Rose, aged tangerine peel, Chinese bergamot, green plum blossom'],
+ ['瘦牛肉、黑木耳、洋蔥、山楂','Lean beef, black fungus, onion, hawthorn','田七、丹參、藏紅花','Notoginseng, red sage, saffron'],
+ ['保持多樣、均衡的飲食。','Enjoy a varied, balanced diet.','淮山、南棗、蓮子','Chinese yam, southern jujube, lotus seed']
+];
+function result(rows) {
+  const visible=rows.slice(0,3);
+  page('<h1>'+t('你的主要體質傾向','Your top constitution tendencies')+'</h1>');
+  if(!visible.length) app.insertAdjacentHTML('beforeend','<p>'+t('本次回答未顯示明顯傾向。','Your answers did not highlight a tendency.')+'</p>');
+  const frequency=en?['Never','Rarely','Sometimes','Often','Almost always']:['從不','很少','有時','經常','總是'];
+  for(const [c,v] of visible) {
+    const r=types[c], rank=1+visible.findIndex(row=>row[1]===v);
+
+    const evidence=[];
+    items.forEach(([category,j],n)=>{
+      if(category!==c || (n===0?4-a[n]:a[n])<2) return;
+      const trait=n===0?t('有足夠精力應付日常活動','have enough energy for everyday activities'):r[2+j*2+en];
+      evidence.push('<li>'+frequency[a[n]]+' — '+trait+'</li>');
+    });
+    const answers=c===7?t('你表示自己'+frequency[a[0]]+'有足夠精力應付日常活動，其餘各項情況均選了「從不」或「很少」。','You reported having enough energy for everyday activities '+frequency[a[0]].toLowerCase()+'. For all other signs you selected Never or Rarely.'):'<ul>'+evidence.join('')+'</ul>';
+    const pairing=c===8?t('建議諮詢註冊中醫師作個別評估，並避開已知致敏原。','Consult a registered TCM practitioner for an individual assessment and avoid known allergens.'):'<b>'+t('食材','Foods')+'</b> · '+pairings[c][en]+'<br><b>'+t('草本','Herbs')+'</b> · '+pairings[c][2+en];
+    app.insertAdjacentHTML('beforeend','<article><h2>'+rank+'. '+r[en]+'</h2>'+ (v===null?'':Number(v.toFixed(1))+'/100')+'<p>'+descriptions[c][en]+'</p><h3>'+t('你的答案反映了甚麼？','What your answers showed')+'</h3>'+answers+'<h3>'+t('建議食材及草本','Suggested foods and herbs')+'</h3><p>'+pairing+'</p></article>');
+  }
+  if(visible.some(([c])=>c!==8)) app.insertAdjacentHTML('beforeend','<small>'+t('草本須按個人情況選用；孕期、服藥或患病人士，請先諮詢醫師。','Herbs need individual guidance. Check suitability if pregnant, taking medication or managing a health condition.')+'</small>');
+  btn(t('重新開始','Start again'),home);
+  backButton(()=>{i=items.length-1;question()});
+}
+home()
+</script></html>
