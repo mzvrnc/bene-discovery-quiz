@@ -100,11 +100,24 @@ const pairings = [
 const eventAPI = 'https://bene-quiz-api.throbbing-boat-fb18.workers.dev';
 let submission;
 async function post(path, payload) {
-  const response = await fetch(eventAPI+path, {
-    method:'POST', headers:{'Content-Type':'application/json'},
-    body:JSON.stringify(payload),signal:AbortSignal.timeout(12000)
-  });
-  if(response.status!==204) throw Error('Save failed');
+  // Some in-app browsers lack AbortSignal.timeout.
+  const controller=typeof AbortController==='function'?new AbortController():null;
+  let timer;
+  try {
+    const response=await Promise.race([
+      fetch(eventAPI+path, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(payload),...(controller?{signal:controller.signal}:{})
+      }),
+      new Promise((_,reject)=>{
+        timer=setTimeout(()=>{
+          reject(Error('timeout'));
+          if(controller) controller.abort();
+        },20000);
+      })
+    ]);
+    if(response.status!==204) throw Error('HTTP '+response.status);
+  } finally {clearTimeout(timer)}
 }
 function eventResult() {
   const answers = a.slice();
@@ -114,43 +127,50 @@ function eventResult() {
   }
   const record=submission;
   const section=document.createElement('section');
-  section.setAttribute('aria-live','polite');
   app.append(section);
+  function received(){
+    section.textContent=t('已收到你的跟進請求。','Your request has been received.');
+  }
+  if(record.sent){received();return}
+  section.innerHTML='<h3 style="font-size:1em;font-weight:550;margin:12px 0">'+
+    t('留下電郵以獲取個人化建議（自選）','Get personalised recommendations by email (optional)')+
+    '</h3><form><label>'+t('電郵地址','Email address')+
+    '<input style="display:block;width:100%;padding:12px;font:inherit;margin:12px 0" name="email" type="email" autocomplete="off" maxlength="254" required></label>'+
+    '<label><input type="checkbox" required> '+t('我同意 BENE 將電郵地址與今次的答案及結果連結，只用於以電郵提供個人化建議。','I agree that BENE may link my email to these answers and results solely to email me personalised recommendations.')+
+    '</label><p role="status"></p><p><button type="submit" disabled>'+t('提交請求','Request recommendations')+'</button></p></form>';
+  const form=section.querySelector('form');
+  const button=form.querySelector('button');
+  const status=form.querySelector('[role=status]');
   async function save(){
-    section.textContent=t('正在儲存測驗結果…','Saving your result…');
+    button.disabled=true;
+    status.textContent=t('正在儲存測驗結果…','Saving your result…');
     try {
       await post('/submit',{key:record.key,answers,language:record.language,version:'jan27-v2'});
-    } catch {
-      section.textContent=t('未能儲存結果。','Your result could not be saved.');
-      btn(t('重試','Retry'),save,section);
-      return;
+      record.saved=true;
+      status.textContent='';
+      button.disabled=false;
+    } catch(error) {
+      const reason=error.message==='timeout'?t('連線逾時。','Connection timed out. '):
+        /^HTTP [0-9]{3}$/.test(error.message)?t('儲存服務未能確認結果。','The service could not confirm your result. ')+'('+error.message+') ':
+        t('未能連接儲存服務。','Could not reach the save service. ');
+      status.textContent=reason+t('電郵請求尚未提交。請保持此頁開啟，切換網絡後重試。你仍可儲存結果圖片。','Your email request has not been sent. Keep this page open and retry on another network. You can still save the image.');
+      const retry=btn(t('重試','Retry'),save,status);
+      retry.type='button';
     }
-    if(!section.isConnected) return;
-    if(record.sent){
-      section.textContent=t('已收到你的跟進請求。','Your request has been received.');
-      return;
-    }
-    section.innerHTML='<details><summary style="cursor:pointer;padding:16px 0;font-weight:550">'+
-      t('留下電郵以獲取個人化建議（自選）','Get personalised recommendations by email (optional)')+
-      '</summary><form><label>'+t('電郵地址','Email address')+
-      '<input style="display:block;width:100%;padding:12px;font:inherit;margin:12px 0" name="email" type="email" autocomplete="off" maxlength="254" required></label>'+
-      '<label><input type="checkbox" required> '+t('我同意 BENE 將電郵地址與今次的答案及結果連結，只用於以電郵提供個人化建議。','I agree that BENE may link my email to these answers and results solely to email me personalised recommendations.')+
-      '</label><p><button type="submit">'+t('提交請求','Request recommendations')+'</button></p><p role="status"></p></form></details>';
-    const form=section.querySelector('form');
-    form.onsubmit=async event=>{
-      event.preventDefault();
-      const button=form.querySelector('button');
-      button.disabled=true;
-      try {
-        await post('/followup',{key:record.key,email:form.elements.email.value.trim(),consent:form.querySelector('[type=checkbox]').checked});
-        record.sent=true;
-        section.textContent=t('已收到你的跟進請求。','Your request has been received.');
-      } catch {
-        form.querySelector('[role=status]').textContent=t('未能確認提交，請重試。','We could not confirm your request. Please retry.');
-        button.disabled=false;
-      }
-    };
   }
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    if(!record.saved || button.disabled || !form.reportValidity())return;
+    button.disabled=true;
+    try {
+      await post('/followup',{key:record.key,email:form.elements.email.value.trim(),consent:form.querySelector('[type=checkbox]').checked});
+      record.sent=true;
+      received();
+    } catch {
+      status.textContent=t('未能確認提交，請重試。','We could not confirm your request. Please retry.');
+      button.disabled=false;
+    }
+  };
   save();
 }
 // Render the result content only. Contact details and submission IDs stay out of the image.
