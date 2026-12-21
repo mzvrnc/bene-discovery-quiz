@@ -15,13 +15,13 @@ const app=document.querySelector('main');let en=0,i=0,a=[];
 const t=(z,e)=>en?e:z;
 function page(s){app.innerHTML='<b>BENE</b>'+s;document.documentElement.lang=en?'en':'zh-Hant';scrollTo(0,0);const h=app.querySelector('h1');h.tabIndex=-1;h.focus()}
 function btn(label,fn,parent=app){const b=document.createElement('button');b.textContent=label;b.onclick=fn;parent.append(b);return b}
-function home(){page('<h1>體質探索 · Body Constitution Discovery</h1><p>選擇語言 / Choose your language</p>');['繁體中文','English'].forEach((s,n)=>btn(s,()=>{en=n;i=0;a=[];intro()}))}
+function home(){submission=null;page('<h1>體質探索 · Body Constitution Discovery</h1><p>選擇語言 / Choose your language</p>');['繁體中文','English'].forEach((s,n)=>btn(s,()=>{en=n;i=0;a=[];intro()}))}
 function backButton(action) {
   const footer = document.createElement('footer');
   btn(t('返回上一題','Back'),action,footer);
   app.append(footer);
 }
-function intro(){page('<h1>'+t('體質探索','Body Constitution Discovery')+'</h1><p>'+t('回想過去六個月的一般情況，回答以下 24 題。','Think about your usual experience over the past six months as you answer the 24 questions.')+'</p><small>'+t('測試版：評分屬初稿，結果只供探索體質。本預覽不會儲存答案。','Testing draft. Scores are provisional and intended for wellness exploration. This preview does not save answers.')+'</small>');btn(t('開始探索','Start quiz'),question);backButton(home)}
+function intro(){page('<h1>'+t('體質探索','Body Constitution Discovery')+'</h1><p>'+t('回想過去六個月的一般情況，回答以下 24 題。','Think about your usual experience over the past six months as you answer the 24 questions.')+'</p><small>'+(eventAPI?t('開始即表示你同意 BENE 儲存今次答案及結果作活動分析。毋須提供姓名或電郵。完成後可自選留下電郵以取得個人化建議。','By starting, you agree to BENE saving your answers and results for event analysis. No name or email is required. You can request personalised advice by email after viewing your results.'):t('測試版：評分屬初稿，結果只供探索體質。本預覽不會儲存答案。','Testing draft. Scores are provisional and intended for wellness exploration. This preview does not save answers.'))+'</small>');btn(t('開始探索','Start quiz'),question);backButton(home)}
 const items = Array.from({length:27}, (_,n)=>[n%9,Math.floor(n/9)]).filter(([c])=>c!==7);
 const prompts = [
   '你平日覺得精力充沛嗎？','你會比身邊的人更怕冷嗎？',
@@ -97,6 +97,62 @@ const pairings = [
  ['瘦牛肉、黑木耳、洋蔥、山楂','Lean beef, black fungus, onion, hawthorn','田七、丹參、藏紅花','Notoginseng, red sage, saffron'],
  ['保持多樣、均衡的飲食。','Enjoy a varied, balanced diet.','淮山、南棗、蓮子','Chinese yam, southern jujube, lotus seed']
 ];
+const eventAPI = 'https://bene-quiz-api.throbbing-boat-fb18.workers.dev';
+let submission;
+async function post(path, payload) {
+  const response = await fetch(eventAPI+path, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(payload),signal:AbortSignal.timeout(12000)
+  });
+  if(response.status!==204) throw Error('Save failed');
+}
+function eventResult() {
+  const answers = a.slice();
+  if(!submission || submission.answers.some((v,n)=>answers[n]!==v)){
+    const key = Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
+    submission={key,answers,language:en?'en':'zh-Hant'};
+  }
+  const record=submission;
+  const section=document.createElement('section');
+  section.setAttribute('aria-live','polite');
+  app.append(section);
+  async function save(){
+    section.textContent=t('正在儲存測驗結果…','Saving your result…');
+    try {
+      await post('/submit',{key:record.key,answers,language:record.language});
+    } catch {
+      section.textContent=t('未能儲存結果。','Your result could not be saved.');
+      btn(t('重試','Retry'),save,section);
+      return;
+    }
+    if(!section.isConnected) return;
+    if(record.sent){
+      section.textContent=t('已收到你的跟進請求。','Your request has been received.');
+      return;
+    }
+    section.innerHTML='<details><summary style="cursor:pointer;padding:16px 0">'+
+      t('想收到個人化建議？（自選）','Would you like personalised recommendations? (Optional)')+
+      '</summary><form><label>'+t('電郵地址','Email address')+
+      '<input style="display:block;width:100%;padding:12px;font:inherit;margin:12px 0" name="email" type="email" autocomplete="off" maxlength="254" required></label>'+
+      '<label><input type="checkbox" required> '+t('我同意 BENE 將電郵地址與今次的答案及結果連結，只用於以電郵提供個人化建議。','I agree that BENE may link my email to these answers and results solely to email me personalised recommendations.')+
+      '</label><p><button type="submit">'+t('提交請求','Request recommendations')+'</button></p><p role="status"></p></form></details>';
+    const form=section.querySelector('form');
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      const button=form.querySelector('button');
+      button.disabled=true;
+      try {
+        await post('/followup',{key:record.key,email:form.elements.email.value.trim(),consent:form.querySelector('[type=checkbox]').checked});
+        record.sent=true;
+        section.textContent=t('已收到你的跟進請求。','Your request has been received.');
+      } catch {
+        form.querySelector('[role=status]').textContent=t('未能確認提交，請重試。','We could not confirm your request. Please retry.');
+        button.disabled=false;
+      }
+    };
+  }
+  save();
+}
 function result(rows) {
   const visible=rows.slice(0,3);
   page('<h1>'+t('你的主要體質傾向','Your top constitution tendencies')+'</h1>');
@@ -116,6 +172,7 @@ function result(rows) {
     app.insertAdjacentHTML('beforeend','<article><h2>'+rank+'. '+r[en]+'</h2>'+ (v===null?'':Number(v.toFixed(1))+'/100')+'<p>'+descriptions[c][en]+'</p><h3>'+t('你的答案反映了甚麼？','What your answers showed')+'</h3>'+answers+'<h3>'+t('建議食材及草本','Suggested foods and herbs')+'</h3><p>'+pairing+'</p></article>');
   }
   if(visible.some(([c])=>c!==8)) app.insertAdjacentHTML('beforeend','<small>'+t('草本須按個人情況選用；孕期、服藥或患病人士，請先諮詢醫師。','Herbs need individual guidance. Check suitability if pregnant, taking medication or managing a health condition.')+'</small>');
+  if(eventAPI) eventResult();
   btn(t('重新開始','Start again'),home);
   backButton(()=>{i=items.length-1;question()});
 }
