@@ -24,7 +24,7 @@ function backButton(action) {
 function intro(){page('<h1>'+t('體質探索','Body Constitution Discovery')+'</h1><p>'+t('回想過去六個月的一般情況，回答以下 24 題。','Think about your usual experience over the past six months as you answer the 24 questions.')+'</p><small>'+(eventAPI?t('開始即表示你同意 BENE 儲存今次答案及結果作活動分析。毋須提供姓名或電郵。完成後可自選留下電郵以取得個人化建議。','By starting, you agree to BENE saving your answers and results for event analysis. No name or email is required. You can request personalised advice by email after viewing your results.'):t('測試版：評分屬初稿，結果只供探索體質。本預覽不會儲存答案。','Testing draft. Scores are provisional and intended for wellness exploration. This preview does not save answers.'))+'</small>');btn(t('開始探索','Start quiz'),question);backButton(home)}
 const items = Array.from({length:27}, (_,n)=>[n%9,Math.floor(n/9)]).filter(([c])=>c!==7);
 const prompts = [
-  '你平日覺得精力充沛嗎？','你會比身邊的人更怕冷嗎？',
+  '你平日容易感到精力不足嗎？','你會比身邊的人更怕冷嗎？',
   '你容易口乾或喉嚨乾嗎？','你會覺得身體沉重嗎？',
   '你的臉容易出油嗎？','你會感到情緒低落嗎？',
   '你會覺得自己的面色暗啞嗎？','你會出現過敏反應嗎？',
@@ -39,7 +39,7 @@ const prompts = [
 ];
 function question() {
   const [c,j]=items[i];
-  const trait=i===0?'have enough energy for your usual daily activities':types[c][3+j*2];
+  const trait=i===0?'feel low on energy':types[c][3+j*2];
   const progress=t('第 '+(i+1)+' 題，共 24 題','Question '+(i+1)+' of 24');
   page('<small>'+progress+'</small><h1>'+t(prompts[i],'How often do you '+trait+'?')+'</h1>');
   const labels=en?['Never','Rarely','Sometimes','Often','Almost always']:['從不','很少','有時','經常','總是'];
@@ -74,9 +74,9 @@ const weights = [
 function scores(values) {
   if (values.length !== items.length || items.some((_,n)=>!Number.isInteger(values[n]) || values[n]<0 || values[n]>4)) return [];
   const evidence = types.map(()=>[]);
-  items.forEach(([c,j],n)=>{ evidence[c][j] = n===0 ? 4-values[n] : values[n]; });
-  // Preview interpretation: often/always for energy, never/rarely for all other signs.
-  if (values[0]>=3 && values.slice(1).every(v=>v<=1)) return [[7,null]];
+  items.forEach(([c,j],n)=>{ evidence[c][j] = values[n]; });
+  // Q1 now asks about low energy, in the same direction as all other signs.
+  if (values.every(v=>v<=1)) return [[7,null]];
   const qualified = [];
   evidence.forEach((signs,c)=>{
     if (!signs.length) return;
@@ -119,7 +119,7 @@ function eventResult() {
   async function save(){
     section.textContent=t('正在儲存測驗結果…','Saving your result…');
     try {
-      await post('/submit',{key:record.key,answers,language:record.language});
+      await post('/submit',{key:record.key,answers,language:record.language,version:'jan27-v2'});
     } catch {
       section.textContent=t('未能儲存結果。','Your result could not be saved.');
       btn(t('重試','Retry'),save,section);
@@ -130,8 +130,8 @@ function eventResult() {
       section.textContent=t('已收到你的跟進請求。','Your request has been received.');
       return;
     }
-    section.innerHTML='<details><summary style="cursor:pointer;padding:16px 0">'+
-      t('想收到個人化建議？（自選）','Would you like personalised recommendations? (Optional)')+
+    section.innerHTML='<details><summary style="cursor:pointer;padding:16px 0;font-weight:550">'+
+      t('留下電郵以獲取個人化建議（自選）','Get personalised recommendations by email (optional)')+
       '</summary><form><label>'+t('電郵地址','Email address')+
       '<input style="display:block;width:100%;padding:12px;font:inherit;margin:12px 0" name="email" type="email" autocomplete="off" maxlength="254" required></label>'+
       '<label><input type="checkbox" required> '+t('我同意 BENE 將電郵地址與今次的答案及結果連結，只用於以電郵提供個人化建議。','I agree that BENE may link my email to these answers and results solely to email me personalised recommendations.')+
@@ -153,6 +153,71 @@ function eventResult() {
   }
   save();
 }
+// Render the result content only. Contact details and submission IDs stay out of the image.
+function imageOption() {
+  const root=document.createElement('section');
+  root.style.margin='14px 0';
+  app.append(root);
+  const blocks=[...app.querySelectorAll('article, main > p, main > small')];
+  const action=btn(t('儲存結果圖片','Save results as image'),()=>{
+    const canvas=document.createElement('canvas');
+    const ctx=canvas.getContext('2d');
+    const lines=[];
+    let y=195;
+    function add(text,size=36,color='#263e35',bold=false) {
+      const font=(bold?'600 ':'400 ')+size+'px system-ui, "PingFang TC", sans-serif';
+      ctx.font=font;
+      let line='';
+      const flush=()=>{
+        if(!line.trim()) return;
+        lines.push({text:line.trim(),font,color,y});
+        y+=Math.ceil(size*1.45);
+        line='';
+      };
+      for(const token of text.match(/[a-zA-Z0-9’'.,-]+|./gu)||[]){
+        if(ctx.measureText(line+token).width>910 && !/^[，。；、？！,.;:]/.test(token)) flush();
+        line+=token;
+      }
+      flush(); y+=12;
+    }
+    for(const block of blocks){
+      y+=26;
+      if(block.tagName!=='ARTICLE'){add(block.innerText,33);continue}
+      const heading=block.querySelector('h2');
+      add(heading.textContent+'   '+(heading.nextSibling.nodeType===3?heading.nextSibling.textContent.trim():''),48,'#265642',true);
+      for(const node of block.querySelectorAll('p,h3,li')){
+        const sub=node.tagName==='H3';
+        for(const part of node.innerText.split('\n')) add(part,sub?34:35,sub?'#476758':'#223d32',sub);
+      }
+    }
+    canvas.width=1080; canvas.height=y+130;
+    ctx.fillStyle='#fafaf6';ctx.fillRect(0,0,1080,canvas.height);
+    ctx.fillStyle='#234839';ctx.fillRect(0,0,1080,184);
+    ctx.fillStyle='#ffffff';ctx.font='500 32px system-ui';ctx.fillText('B E N E',70,63);
+    ctx.font='500 50px system-ui';ctx.fillText(app.querySelector('h1').textContent,70,137,940);
+    ctx.textBaseline='top';
+    for(const line of lines){
+      ctx.fillStyle=line.color;ctx.font=line.font;ctx.fillText(line.text,70,line.y,940);
+    }
+    ctx.fillStyle='#476758';ctx.font='32px system-ui';ctx.fillText('quiz.houseofbene.com',70,y+30);
+    const image=new Image();
+    image.alt=app.querySelector('h1').textContent;
+    image.style='width:100%;display:block;margin-top:12px';
+    image.src=canvas.toDataURL('image/png');
+    const link=document.createElement('a');
+    link.href=image.src; link.download='BENE-constitution.png';
+    link.textContent=t('下載圖片','Download PNG');
+    const tip=document.createElement('small');
+    tip.textContent=t('你也可以長按下方圖片儲存。','On mobile, you can also press and hold the image to save it.');
+    const preview=document.createElement('div');
+    root.append(preview);
+    preview.append(link,tip,image);
+    action.hidden=true;
+    btn(t('收起圖片','Close image'),()=>{preview.remove();action.hidden=false;action.focus()},preview);
+    link.click();
+  },root);
+  action.style='background:#234839;color:white;width:100%;margin:0';
+}
 function result(rows) {
   const visible=rows.slice(0,3);
   page('<h1>'+t('你的主要體質傾向','Your top constitution tendencies')+'</h1>');
@@ -163,15 +228,16 @@ function result(rows) {
 
     const evidence=[];
     items.forEach(([category,j],n)=>{
-      if(category!==c || (n===0?4-a[n]:a[n])<2) return;
-      const trait=n===0?t('有足夠精力應付日常活動','have enough energy for everyday activities'):r[2+j*2+en];
+      if(category!==c || a[n]<2) return;
+      const trait=n===0?t('感到精力不足','feel low on energy'):r[2+j*2+en];
       evidence.push('<li>'+frequency[a[n]]+' — '+trait+'</li>');
     });
-    const answers=c===7?t('你表示自己'+frequency[a[0]]+'有足夠精力應付日常活動，其餘各項情況均選了「從不」或「很少」。','You reported having enough energy for everyday activities '+frequency[a[0]].toLowerCase()+'. For all other signs you selected Never or Rarely.'):'<ul>'+evidence.join('')+'</ul>';
+    const answers=c===7?'<p>'+t('你對所有情況，包括精力不足，都選了「從不」或「很少」。','You selected Never or Rarely for all signs, including low energy.')+'</p>':'<ul>'+evidence.join('')+'</ul>';
     const pairing=c===8?t('建議諮詢註冊中醫師作個別評估，並避開已知致敏原。','Consult a registered TCM practitioner for an individual assessment and avoid known allergens.'):'<b>'+t('食材','Foods')+'</b> · '+pairings[c][en]+'<br><b>'+t('草本','Herbs')+'</b> · '+pairings[c][2+en];
     app.insertAdjacentHTML('beforeend','<article><h2>'+rank+'. '+r[en]+'</h2>'+ (v===null?'':Number(v.toFixed(1))+'/100')+'<p>'+descriptions[c][en]+'</p><h3>'+t('你的答案反映了甚麼？','What your answers showed')+'</h3>'+answers+'<h3>'+t('建議食材及草本','Suggested foods and herbs')+'</h3><p>'+pairing+'</p></article>');
   }
   if(visible.some(([c])=>c!==8)) app.insertAdjacentHTML('beforeend','<small>'+t('草本須按個人情況選用；孕期、服藥或患病人士，請先諮詢醫師。','Herbs need individual guidance. Check suitability if pregnant, taking medication or managing a health condition.')+'</small>');
+  imageOption();
   if(eventAPI) eventResult();
   btn(t('重新開始','Start again'),home);
   backButton(()=>{i=items.length-1;question()});
