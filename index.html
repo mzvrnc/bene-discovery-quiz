@@ -163,21 +163,23 @@ const weights = [
   [100,85,70], [85,85,70], [85,70,85],
   [100,85,70], [100,85,85], [100,85,70]
 ];
-function scores(values) {
+function scores(values,allowMild=true) {
   if (values.length !== items.length || items.some((_,n)=>!Number.isInteger(values[n]) || values[n]<0 || values[n]>4)) return [];
   const evidence = types.map(()=>[]);
   items.forEach(([c,j],n)=>{ evidence[c][j] = values[n]; });
   // Q1 now asks about low energy, in the same direction as all other signs.
   if (values.every(v=>v<=1)) return [[7,null]];
-  const qualified = [];
+  const qualified = [], mild = [];
   evidence.forEach((signs,c)=>{
     if (!signs.length) return;
     const w = weights[c];
     const total = signs.reduce((sum,v,j)=>sum+v*w[j],0)*25 / w.reduce((sum,v)=>sum+v,0);
     // Draft minimum for these shortened subscales, not the original pattern-specific gates.
-    if (signs.filter(v=>v>=2).length>=2 && total >= (c===6 ? 50 : 55)) qualified.push([c,total]);
+    if (signs.filter(v=>v>=2).length<2) return;
+    if (total >= (c===6 ? 50 : 55)) qualified.push([c,total]);
+    else if (allowMild) mild.push([c,total,'mild']);
   });
-  return qualified.sort((left,right)=>right[1]-left[1]);
+  return (qualified.length ? qualified : mild).sort((left,right)=>right[1]-left[1]);
 }
 const pairings = [
  ['雞肉、小米、淮山、南瓜','Chicken, millet, Chinese yam, pumpkin','黃芪、黨參、紅棗','Astragalus, codonopsis, red dates'],
@@ -239,7 +241,7 @@ function eventResult() {
     button.disabled=true;
     status.textContent=t('正在儲存測驗結果…','Saving your result…');
     try {
-      await post('/submit',{key:record.key,answers,language:record.language,version:'jan27-v2'});
+      await post('/submit',{key:record.key,answers,language:record.language,version:'jan27-v3'});
       record.saved=true;
       status.textContent='';
       button.disabled=false;
@@ -459,18 +461,19 @@ function result(rows) {
   if(!visible.length){
     put('<p class="deck">'+t('本次回答未顯示明顯傾向。','Your answers did not highlight a tendency.')+'</p>');
   }else{
-    const [first,value]=visible[0];
+    const [first,value,level]=visible[0];
+    const mildLabel=level==='mild'?t('輕微體質傾向','Mild constitution tendencies'):'';
     const leaders=visible.filter(([,v])=>v===value).map(([c])=>c);
     const names=index=>leaders.map(c=>types[c][index]).join(index?' · ':'、');
     const tied=leaders.length>1;
     put('<p class="deck">'+t('以下是你過去六個月的體質傾向。','Here’s what your answers suggest about the past six months.')+'</p>');
     put('<div class="hero" style="'+tint(first)+'"><div class="names"><div><div class="label">'+
-      (tied?t('並列首位','Equal top tendencies'):t('主要體質傾向','Leading tendency'))+
+      (mildLabel|| (tied?t('並列首位','Equal top tendencies'):t('主要體質傾向','Leading tendency')))+
       '</div><h2>'+names(en)+'</h2><div class="translation" lang="'+t('en','zh-Hant')+'">'+names(1-en)+'</div></div>'+
       '<div class="tags">'+t('體質探索 · 24 題','Body Constitution Discovery · 24 questions')+'</div></div>'+
       '<div class="art">'+emblem+'<span class="'+(value===null?'':'number')+'">'+(value===null?t('日常平衡','Daily balance'):scaled(value)+'<small style="color:inherit">'+t('滿分 100','out of 100')+'</small>')+'</span></div></div>');
     if(value!==null){
-      put('<h3 class="rule label">'+t('你的主要體質傾向','Your top tendencies')+'</h3><div class="ranks">'+
+      put('<h3 class="rule label">'+(mildLabel||t('你的主要體質傾向','Your top tendencies'))+'</h3><div class="ranks">'+
         visible.map(([c,v])=>'<a href="#result-'+c+'" style="'+tint(c)+'"><span class="rank">'+rank(v)+'</span><span>'+types[c][en]+'</span><span class="track"><i style="width:'+v+'%"></i></span><span class="score">'+scaled(v)+'</span></a>').join('')+'</div>');
     }
   }
