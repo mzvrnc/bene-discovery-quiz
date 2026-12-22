@@ -112,7 +112,7 @@ function backButton(action) {
   btn(t('返回上一題','Back'),action,footer);
   app.append(footer);
 }
-function intro(){page('<h1>'+t('體質探索','Body Constitution Discovery')+'</h1><p>'+t('回想過去六個月的一般情況，回答以下 24 題。','Think about your usual experience over the past six months as you answer the 24 questions.')+'</p><small>'+(eventAPI?t('毋須提供姓名或電郵即可查看結果。開始測驗即表示你同意 BENE 在完成測驗後儲存你的答案及結果，作活動分析之用。如你選擇以電郵索取個人化建議，BENE 會將電郵地址與本次答案及結果一併儲存，僅用於這次跟進。','You can see your results without giving your name or email. By starting, you agree that BENE may save your completed answers and results for event analysis. If you request personal recommendations, we’ll store your email with your answers and results only for that follow-up.'):t('測試版：評分屬初稿，結果只供探索體質。本預覽不會儲存答案。','Testing draft. Scores are provisional and intended for wellness exploration. This preview does not save answers.'))+'</small>');btn(t('開始探索','Start quiz'),question);backButton(home)}
+function intro(){page('<h1>'+t('體質探索','Body Constitution Discovery')+'</h1><p>'+t('回想過去六個月的一般情況，回答以下 24 題。','Think about your usual experience over the past six months as you answer the 24 questions.')+'</p>'+((eventAPI&&en)?'':'<small>'+(eventAPI?t('毋須提供姓名或電郵即可查看結果。開始測驗即表示你同意 BENE 在完成測驗後儲存你的答案及結果，作活動分析之用。如你選擇以電郵索取個人化建議，BENE 會將電郵地址與本次答案及結果一併儲存，僅用於這次跟進。',''):t('測試版：評分屬初稿，結果只供探索體質。本預覽不會儲存答案。','Testing draft. Scores are provisional and intended for wellness exploration. This preview does not save answers.'))+'</small>'));btn(t('開始探索','Start quiz'),question);backButton(home)}
 const items = Array.from({length:27}, (_,n)=>[n%9,Math.floor(n/9)]).filter(([c])=>c!==7);
 const prompts = [
   '你平日容易感到精力不足嗎？','你會比身邊的人更怕冷嗎？',
