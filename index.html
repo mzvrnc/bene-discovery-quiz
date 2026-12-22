@@ -281,10 +281,10 @@ function eventResult() {
 }
 // Render the result content only. Exclude all form fields, submission details and controls.
 // Read the report's real line breaks and boxes so the PNG follows the current viewport.
-function reportImage(content){
+function reportImage(content,qr){
   const page=app.getBoundingClientRect(),logo=app.querySelector('header img');
   const space=Math.max(0,page.width*.20-(logo.getBoundingClientRect().top-page.top));
-  const height=content.getBoundingClientRect().bottom-page.top+space+36;
+  const height=content.getBoundingClientRect().bottom-page.top+space+194;
   // Bound the backing store on mobile, including long three-tendency reports.
   const scale=Math.min(1080/page.width,14500/height,Math.sqrt(13500000/(page.width*height)));
   const canvas=document.createElement('canvas');
@@ -381,6 +381,11 @@ function reportImage(content){
     if(clipChildren)ctx.restore();
   }
   render(app.querySelector('header'));render(app.querySelector('h1'));render(content);
+  const end=content.getBoundingClientRect().bottom,center=page.left+page.width/2;
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(qr,center-65,end+12,130,130);
+  ctx.font='16px sans-serif';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillStyle='#695947';
+  ctx.fillText(t('掃描二維碼重新測試','Scan to retake the quiz'),center,end+150);
   const png=canvas.toDataURL('image/png');
   canvas.width=canvas.height=1;
   return png;
@@ -393,13 +398,13 @@ function imageOption(content,title,ready){
     const old=action.textContent;
     action.textContent=t('正在製作圖片…','Preparing image…');
     try{
-      const qr=content.querySelector('.quiz-qr');
+      const qr=new Image();qr.src='assets/quiz-qr.png';
       await Promise.race([
         Promise.all([...ready,document.fonts?.ready,logo.decode?.(),qr.decode?.()]),
         new Promise((_,reject)=>setTimeout(()=>reject(Error('Report assets timed out')),12000))
       ]);
       if(!root.isConnected)return;
-      const image=new Image();image.alt=title;image.src=reportImage(content);
+      const image=new Image();image.alt=title;image.src=reportImage(content,qr);
       if(!image.src.startsWith('data:image/png'))throw Error('PNG unavailable');
       const link=document.createElement('a');
       link.className='download';link.href=image.src;link.download='BENE-constitution.png';
@@ -522,9 +527,8 @@ function result(rows) {
     (visible.some(([c])=>c!==8)?t('草本須按個人情況選用；孕期、服藥或患病人士，請先諮詢醫師。',' Check with a practitioner before using herbs if you are pregnant, take medication or have a medical condition.'):'');
   put('<small class="safety">'+warning+'</small>');
   const quiz='https://quiz.houseofbene.com/';
-  const again=t('重新測驗','Retake the quiz');
-  put('<div class="connect"><a href="'+quiz+'" target="_blank" rel="noopener"><img class="quiz-qr" width="390" height="390" src="assets/quiz-qr.png" alt="'+t('掃描二維碼重新測驗','Scan to retake the quiz')+'"></a>'+
-    '<div><a class="again" href="'+quiz+'" target="_blank" rel="noopener">'+again+' ↗</a>'+
+  const again=t('重新測試','Retake the quiz');
+  put('<div class="connect"><div><a class="again" href="'+quiz+'" target="_blank" rel="noopener">'+again+' ↗</a>'+
     '<a href="https://www.houseofbene.com/" target="_blank" rel="noopener">www.houseofbene.com</a>'+
     '<small class="contact">'+t('諮詢及產品查詢','Consultations &amp; product enquiries')+'</small>'+
     '<a href="mailto:contact@houseofbene.com">contact@houseofbene.com</a></div></div>');
