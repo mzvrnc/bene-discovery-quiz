@@ -41,6 +41,14 @@ progress::-webkit-progress-bar{background:#e8e1d8}progress::-webkit-progress-val
 .choice:nth-of-type(1){--fill:#f3eadd}.choice:nth-of-type(2){--fill:#e7ceb5}.choice:nth-of-type(3){--fill:#d8ac88}
 .choice:nth-of-type(4){--fill:#996042;--text:white}.choice:nth-of-type(5){--fill:#644b3a;--text:white}
 .report{max-width:940px;padding:0 clamp(16px,4vw,42px) 42px}
+.report header{padding-top:max(72px,calc(env(safe-area-inset-top,0px) + 24px))}
+.report header img{width:min(68%,260px)}
+.connect{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px 24px;padding:28px 0;border-bottom:1px solid var(--line)}
+.connect a{display:block;color:var(--brown);text-underline-offset:4px}
+.connect .again{font-size:20px;color:var(--ink);margin:2px 0 12px}
+.connect .quiz-qr{display:block;width:124px;height:124px;image-rendering:pixelated}
+.connect .contact{margin-top:14px}
+@media(max-width:440px){.connect{gap:14px;text-align:center}.connect div{width:100%}}
 .report h1{margin:38px 0 10px;font-size:clamp(46px,7vw,72px)}
 .report h1:lang(zh-Hant){font-size:clamp(33px,6vw,49px)}
 em{color:#ac4322;font-weight:400}.report .deck{color:var(--muted);margin-bottom:26px}
@@ -222,7 +230,7 @@ function eventResult() {
     t('留下電郵以獲取個人化建議（自選）','Get personalised recommendations by email (optional)')+
     '</h3><form><label>'+t('電郵地址','Email address')+
     '<input style="display:block;width:100%;padding:12px;font:inherit;margin:12px 0" name="email" type="email" autocomplete="off" maxlength="254" required></label>'+
-    '<label><input type="checkbox" required> '+t('請根據我的測驗結果，電郵個人化建議給我。','Email me personal recommendations based on my quiz results.')+
+    '<label><input type="checkbox" required> '+t('我同意本繕之研根據我的測驗結果，通過電郵發送個人化建議給我。','Email me personal recommendations based on my quiz results.')+
     '</label><p role="status"></p><p><button type="submit" disabled>'+t('索取個人化建議','Request recommendations')+'</button></p></form>';
   const form=section.querySelector('form');
   const button=form.querySelector('button');
@@ -259,8 +267,113 @@ function eventResult() {
   };
   save();
 }
-// Render the result content only. Email, consent and submission IDs stay out of the PNG.
-function imageOption(content,visible,title,ready){
+// Render the result content only. Exclude all form fields, submission details and controls.
+// Read the report's real line breaks and boxes so the PNG follows the current viewport.
+function reportImage(content){
+  const page=app.getBoundingClientRect(),logo=app.querySelector('header img');
+  const space=Math.max(0,page.width*.20-(logo.getBoundingClientRect().top-page.top));
+  const height=content.getBoundingClientRect().bottom-page.top+space+36;
+  // Bound the backing store on mobile, including long three-tendency reports.
+  const scale=Math.min(1080/page.width,14500/height,Math.sqrt(13500000/(page.width*height)));
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.ceil(page.width*scale);canvas.height=Math.ceil(height*scale);
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle=getComputedStyle(document.body).backgroundColor;
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.scale(scale,scale);ctx.translate(-page.left,space-page.top);
+  const range=document.createRange();
+  function drawText(node,style){
+    const str=node.data;
+    if(!str.trim())return;
+    ctx.fillStyle=style.color;
+    ctx.font=style.fontStyle+' '+style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
+    ctx.textBaseline='middle';
+    if('letterSpacing' in ctx)ctx.letterSpacing=style.letterSpacing==='normal'?'0px':style.letterSpacing;
+    let start=0,line;
+    function paint(end){
+      if(!line)return;
+      range.setStart(node,start);range.setEnd(node,end);
+      const r=range.getBoundingClientRect();
+      let text=str.slice(start,end).trimEnd();
+      if(style.textTransform==='uppercase')text=text.toUpperCase();
+      if(!text)return;
+      ctx.fillText(text,r.left,r.top+r.height/2,r.width);
+      if(node.parentElement.classList.contains('rule')){
+        const right=node.parentElement.getBoundingClientRect().right;
+        ctx.fillStyle=style.getPropertyValue('--line');ctx.fillRect(r.right+16,r.top+r.height/2,Math.max(0,right-r.right-16),1);
+      }
+    }
+    for(let j=0;j<str.length;j++){
+      range.setStart(node,j);range.setEnd(node,j+1);
+      const r=range.getBoundingClientRect();
+      if(!r.width)continue;
+      if(!line||Math.abs(r.top-line.top)>3){paint(j);start=j;line=r}
+    }
+    paint(str.length);
+  }
+  function artwork(el,s,w,h){
+    const tone=s.getPropertyValue('--tone'),wash=s.getPropertyValue('--wash');
+    function layer(gradient,a,b,stop=1){
+      gradient.addColorStop(0,a);gradient.addColorStop(stop,b);
+      ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);
+    }
+    layer(ctx.createLinearGradient(0,0,w,h),tone,'#e3c2a2');
+    ctx.save();ctx.scale(w,h);
+    layer(ctx.createRadialGradient(.1,.26,0,.1,.26,.82),wash,wash+'00');
+    ctx.restore();
+    layer(ctx.createLinearGradient(w*.42,h,w*.68,0),'#2d1f17a8','#2d1f1700',.7);
+    const box=el.getBoundingClientRect(),svg=el.querySelector('svg').getBoundingClientRect();
+    ctx.translate(svg.left-box.left,svg.top-box.top);ctx.scale(svg.width/100,svg.width/100);
+    ctx.globalAlpha=.72;ctx.strokeStyle=s.color;ctx.lineWidth=.6;
+    for(const c of el.querySelectorAll('circle')){
+      ctx.beginPath();ctx.arc(c.cx.baseVal.value,c.cy.baseVal.value,c.r.baseVal.value,0,2*Math.PI);ctx.stroke();
+    }
+  }
+  function render(el){
+    if(el.tagName==='svg')return;
+    const {left,top,width:w,height:h}=el.getBoundingClientRect();
+    if(!w||!h)return;
+    const s=getComputedStyle(el);
+    ctx.save();ctx.translate(left,top);
+    ctx.beginPath();
+    const radius=s.borderRadius==='50%'?w/2:parseFloat(s.borderRadius);
+    if(radius&&ctx.roundRect)ctx.roundRect(0,0,w,h,radius);
+    else ctx.rect(0,0,w,h);
+    ctx.clip();ctx.fillStyle=s.backgroundColor;ctx.fillRect(0,0,w,h);
+    if(parseFloat(s.borderLeftWidth)){
+      ctx.strokeStyle=s.borderLeftColor;ctx.lineWidth=2*parseFloat(s.borderLeftWidth);ctx.stroke();
+    }else{
+      ctx.fillStyle=s.borderTopColor;ctx.fillRect(0,0,w,parseFloat(s.borderTopWidth));
+      ctx.fillStyle=s.borderBottomColor;ctx.fillRect(0,h,w,-parseFloat(s.borderBottomWidth));
+    }
+    if(el.classList.contains('art'))artwork(el,s,w,h);
+    if(el===logo)ctx.globalCompositeOperation='multiply';
+    if(el.tagName==='IMG'||el.tagName==='CANVAS'){
+      ctx.imageSmoothingEnabled=!el.classList.contains('quiz-qr');
+      ctx.drawImage(el,0,0,w,h);
+    }
+    ctx.restore();
+    // The gradient panel sits inside the rounded hero.
+    const clipChildren=el.classList.contains('hero')&&ctx.roundRect;
+    if(clipChildren){
+      ctx.save();ctx.beginPath();ctx.roundRect(left+1,top+1,w-2,h-2,radius-1);ctx.clip();
+    }
+    if(el.tagName==='LI'){
+      ctx.fillStyle=s.getPropertyValue('--tone');ctx.beginPath();
+      ctx.arc(left-12,top+parseFloat(s.lineHeight)/2,2.3,0,Math.PI*2);ctx.fill();
+    }
+    for(const child of el.childNodes){
+      if(child.nodeType===Node.TEXT_NODE)drawText(child,s);
+      else if(child.nodeType===Node.ELEMENT_NODE)render(child);
+    }
+    if(clipChildren)ctx.restore();
+  }
+  render(app.querySelector('header'));render(app.querySelector('h1'));render(content);
+  const png=canvas.toDataURL('image/png');
+  canvas.width=canvas.height=1;
+  return png;
+}
+function imageOption(content,title,ready){
   const root=document.createElement('section');root.className='save';app.append(root);
   const logo=app.querySelector('header img');
   const action=btn(t('儲存結果圖片','Save results as image'),async()=>{
@@ -268,71 +381,13 @@ function imageOption(content,visible,title,ready){
     const old=action.textContent;
     action.textContent=t('正在製作圖片…','Preparing image…');
     try{
-      await Promise.race([Promise.all([...ready,document.fonts?.ready,logo.decode?.().catch(()=>{})]),new Promise(r=>setTimeout(r,3500))]);
+      const qr=content.querySelector('.quiz-qr');
+      await Promise.race([
+        Promise.all([...ready,document.fonts?.ready,logo.decode?.(),qr.decode?.()]),
+        new Promise((_,reject)=>setTimeout(()=>reject(Error('Report assets timed out')),12000))
+      ]);
       if(!root.isConnected)return;
-      const canvas=document.createElement('canvas'),g=canvas.getContext('2d');
-      const ops=[];
-      const ink='#372f28',brown='#695947';
-      let y=170;
-      const rect=(x,top,w,h,col)=>ops.push(()=>{g.fillStyle=col;g.fillRect(x,top,w,h)});
-      function text(s,size,color=ink,x=64,width=952,face='Outfit',pos=y){
-        const font=size+'px '+face+', "PingFang TC", sans-serif';
-        ops.push(()=>{g.fillStyle=color;g.font=font;g.fillText(s,x,pos,width)});
-      }
-      function paragraph(s,size=35,col=ink,face='Garamond'){
-        g.font=size+'px '+face+', "PingFang TC", sans-serif';
-        let line='';
-        const flush=()=>{
-          if(!line.trim())return;
-          text(line.trim(),size,col,64,952,face);y+=Math.ceil(size*1.42);line='';
-        };
-        for(const word of s.match(/[a-zA-Z0-9’'.,-]+|./gu)||[]){
-          if(g.measureText(line+word).width>924&&!/^[，。；、？！,.;:]/.test(word))flush();
-          line+=word;
-        }
-        flush();y+=10;
-      }
-      if(logo.naturalWidth)ops.push(()=>{g.globalCompositeOperation='multiply';g.drawImage(logo,355,40,370,87);g.globalCompositeOperation='source-over'});
-      else text('BENE',45,brown,470,200,'Instrument',52);
-      text(title,en?78:60,brown,64,952,'Instrument');y+=112;
-      for(const [c,v] of visible){
-        const [tone,wash]=tones[c];
-        rect(64,y,952,100,wash);rect(64,y,10,100,tone);
-        text(types[c][en],42,ink,98,460,'Outfit',y+24);
-        if(v!=null){
-          rect(595,y+44,250,12,'#ffffff');rect(595,y+44,2.5*v,12,tone);
-          text(scaled(v)+'/100',30,ink,870,130,'Outfit',y+30);
-        }
-        y+=110;
-      }
-      y+=25;
-      if(!visible.length)paragraph(content.querySelector('.deck').innerText);
-      for(const article of content.querySelectorAll('article')){
-        const c=+article.id.split('-')[1],tone=tones[c][0];
-        text(types[c][en]+'   ·   '+types[c][1-en],en?59:48,tone,64,952,'Instrument');y+=86;
-        for(const node of article.querySelectorAll('p,h3,li,.herbs,.art-note')){
-          if(node.classList.contains('herbs')){
-            const cell=952/node.children.length,side=Math.floor(cell-28),top=y;
-            [...node.children].forEach((fig,i)=>{
-              const img=fig.querySelector('canvas'),name=fig.querySelector('figcaption');
-              const x=64+i*cell;
-              if(img.style.display!=='none')ops.push(()=>g.drawImage(img,x,top,side,side));
-              text(name.firstChild.textContent,29,ink,x,cell-14,'Outfit',top+side+10);
-              text(name.lastChild.textContent,26,brown,x,cell-14,'Outfit',top+side+52);
-            });
-            y+=side+104;
-          }else if(node.tagName==='H3'){y+=12;paragraph(node.innerText,29,tone,'Outfit')}
-          else if(node.tagName==='SMALL')paragraph(node.innerText,25,brown,'Outfit');
-          else paragraph((node.tagName==='LI'?'•  ':'')+node.innerText);
-        }
-        y+=26;rect(64,y,952,2,'#d7cfc4');y+=36;
-      }
-      paragraph(content.querySelector('.safety').textContent,28,brown,'Outfit');
-      y+=20;text('quiz.houseofbene.com',27,brown);
-      canvas.width=1080;canvas.height=y+100;
-      g.fillStyle='#faf8f3';g.fillRect(0,0,1080,canvas.height);g.textBaseline='top';
-      ops.forEach(op=>op());
-      const image=new Image();image.alt=title;image.src=canvas.toDataURL('image/png');
+      const image=new Image();image.alt=title;image.src=reportImage(content);
       if(!image.src.startsWith('data:image/png'))throw Error('PNG unavailable');
       const link=document.createElement('a');
       link.className='download';link.href=image.src;link.download='BENE-constitution.png';
@@ -377,7 +432,7 @@ function herbTile(id,zh,english){
   canvas.width=canvas.height=300;canvas.setAttribute('aria-hidden','true');
   figure.append(canvas,label);
   const illustrated=typeof id==='number';
-  const asset=illustrated?(atlas??=loadImage('atlas.jpg')):loadImage(id+'.jpg');
+  const asset=illustrated?(atlas??=loadImage('atlas-v2.jpg')):loadImage(id+'.jpg');
   const ready=asset.then(img=>{
     if(!img){canvas.hidden=true;canvas.style.display='none';return}
     const g=canvas.getContext('2d');
@@ -449,7 +504,14 @@ function result(rows) {
   const warning=t('結果只供體質探索，並非診斷。','This wellness report is for information only and is not a diagnosis.')+
     (visible.some(([c])=>c!==8)?t('草本須按個人情況選用；孕期、服藥或患病人士，請先諮詢醫師。',' Check with a practitioner before using herbs if you are pregnant, take medication or have a medical condition.'):'');
   put('<small class="safety">'+warning+'</small>');
-  imageOption(content,visible,title,ready);
+  const quiz='https://quiz.houseofbene.com/';
+  const again=t('重新測驗','Retake the quiz');
+  put('<div class="connect"><a href="'+quiz+'" target="_blank" rel="noopener"><img class="quiz-qr" width="390" height="390" src="assets/quiz-qr.png" alt="'+t('掃描二維碼重新測驗','Scan to retake the quiz')+'"></a>'+
+    '<div><a class="again" href="'+quiz+'" target="_blank" rel="noopener">'+again+' ↗</a>'+
+    '<a href="https://www.houseofbene.com/" target="_blank" rel="noopener">www.houseofbene.com</a>'+
+    '<small class="contact">'+t('諮詢及產品查詢','Consultations &amp; product enquiries')+'</small>'+
+    '<a href="mailto:contact@houseofbene.com">contact@houseofbene.com</a></div></div>');
+  imageOption(content,title,ready);
   if(eventAPI)eventResult();
   btn(t('重新開始','Start again'),home).className='outline';
   backButton(()=>{i=items.length-1;question()});
