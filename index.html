@@ -163,20 +163,21 @@ const weights = [
   [100,85,70], [85,85,70], [85,70,85],
   [100,85,70], [100,85,85], [100,85,70]
 ];
-function scores(values,version='jan27-v4') {
+function scores(values,version='jan27-v5') {
   if (values.length !== items.length || items.some((_,n)=>!Number.isInteger(values[n]) || values[n]<0 || values[n]>4)) return [];
   const evidence = types.map(()=>[]);
   items.forEach(([c,j],n)=>{ evidence[c][j] = values[n]; });
   // Q1 now asks about low energy, in the same direction as all other signs.
   if (values.every(v=>v<=1)) return [[7,null]];
-  const qualified = [], mild = [];
+  const qualified = [], mild = [], closest = [];
   evidence.forEach((signs,c)=>{
     if (!signs.length) return;
     const w = weights[c];
     const total = signs.reduce((sum,v,j)=>sum+v*w[j],0)*25 / w.reduce((sum,v)=>sum+v,0);
     // Keep legacy results stable for cached quizzes and retries.
+    if(version==='jan27-v5' && signs.some(v=>v>=2)) closest.push([c,total,'closest']);
     if (signs.filter(v=>v>=2).length<2) return;
-    if(version==='jan27-v4'){
+    if(version==='jan27-v4'||version==='jan27-v5'){
       if(total>=55) qualified.push([c,total]);
       else if(total>=40) mild.push([c,total,'mild']);
       return;
@@ -184,7 +185,10 @@ function scores(values,version='jan27-v4') {
     if (total >= (c===6 ? 50 : 55)) qualified.push([c,total]);
     else if (version==='jan27-v3') mild.push([c,total,'mild']);
   });
-  if(version==='jan27-v4') return qualified.concat(mild).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  if(version==='jan27-v5' && !qualified.length && !mild.length){
+    return closest.sort((a,b)=>b[1]-a[1]).slice(0,3);
+  }
+  if(version==='jan27-v5'||version==='jan27-v4') return qualified.concat(mild).sort((a,b)=>b[1]-a[1]).slice(0,3);
   return (qualified.length ? qualified : mild).sort((left,right)=>right[1]-left[1]);
 }
 const pairings = [
@@ -247,7 +251,7 @@ function eventResult() {
     button.disabled=true;
     status.textContent=t('正在儲存測驗結果…','Saving your result…');
     try {
-      await post('/submit',{key:record.key,answers,language:record.language,version:'jan27-v4'});
+      await post('/submit',{key:record.key,answers,language:record.language,version:'jan27-v5'});
       record.saved=true;
       status.textContent='';
       button.disabled=false;
@@ -462,14 +466,14 @@ function result(rows) {
   page('<h1>'+t('你的體質<em>探索報告</em>','Your <em>constitution</em> report')+'</h1>','report');
   const content=document.createElement('div');app.append(content);
   const put=html=>content.insertAdjacentHTML('beforeend',html);
-  const category=level=>level==='mild'?t('輕微體質傾向','Mild tendency'):t('主要體質傾向','Main tendency');
+  const category=level=>(level==='closest'||level==='mild')?t('輕微體質傾向','Mild tendency'):t('主要體質傾向','Main tendency');
   const rank=v=>1+visible.findIndex(row=>row[1]===v);
   const frequency=en?['Never','Rarely','Sometimes','Often','Almost always']:['從不','很少','有時','經常','總是'];
   if(!visible.length){
     put('<p class="deck">'+t('你的答案未顯示足夠的相關特徵，暫時未能判斷明顯的體質傾向。','Your answers showed too few related signs to identify a clear constitution tendency.')+'</p>');
   }else{
     const [first,value,level]=visible[0];
-    const mildLabel=level==='mild'?t('輕微體質傾向','Mild constitution tendencies'):'';
+    const mildLabel=level==='closest'?category(level):level==='mild'?t('輕微體質傾向','Mild constitution tendencies'):'';
     const leaders=visible.filter(([,v])=>v===value).map(([c])=>c);
     const names=index=>leaders.map(c=>types[c][index]).join(index?' · ':'、');
     const tied=leaders.length>1;
@@ -487,12 +491,14 @@ function result(rows) {
   for(const [c,v,level] of visible){
     const evidence=[];
     items.forEach(([category,j],n)=>{
-      if(category===c&&a[n]>=2)evidence.push('<li>'+frequency[a[n]]+' — '+sign(c,j,n)+'</li>');
+      if(category===c&&a[n]>=2&&level==='closest') evidence.push('<li>'+t(prompts[n],'How often do you '+(n===0?'feel low on energy':types[c][3+j*2])+'?')+' — '+frequency[a[n]]+'</li>');
+      else if(category===c&&a[n]>=2)evidence.push('<li>'+frequency[a[n]]+' — '+sign(c,j,n)+'</li>');
     });
     const answers=c===7?'<p>'+t('你對所有情況，包括精力不足，都選了「從不」或「很少」。','You selected Never or Rarely for all signs, including low energy.')+'</p>':'<ul>'+evidence.join('')+'</ul>';
     const article=document.createElement('article');
     article.id='result-'+c;article.style.cssText=tint(c);
     article.innerHTML=(v===null?'':'<div class="label">'+category(level)+'</div>')+'<h2>'+types[c][en]+'</h2><p>'+descriptions[c][en]+'</p><div class="evidence"><h3 class="label">'+t('你的答案反映了甚麼？','What your answers showed')+'</h3>'+answers+'</div>';
+    if(level==='closest') article.querySelector('h2').after(article.querySelector('.evidence'));
     if(c===8){
       article.insertAdjacentHTML('beforeend','<h3 class="label">'+t('下一步','Next step')+'</h3><p>'+t('建議諮詢註冊中醫師作個別評估，並避開已知致敏原。','Consult a registered TCM practitioner for an individual assessment and avoid known allergens.')+'</p>');
     }else{
@@ -511,6 +517,7 @@ function result(rows) {
     }
     content.append(article);
   }
+  if(visible.some(row=>row[2]==='closest')) put('<p class="deck">'+t('你的答案未顯示主要體質傾向。以上輕微傾向根據你個別的回答列出。如想更準確地了解自己的體質，建議向註冊中醫師預約面診，作個別評估。','Your answers did not show a strong constitution tendency. The mild tendencies above reflect individual answers you gave. For a more precise assessment, consider an in-person consultation with a registered TCM practitioner.')+'</p>');
   const warning=t('結果只供體質探索，並非診斷。','This wellness report is for information only and is not a diagnosis.')+
     (visible.some(([c])=>c!==8)?t('草本須按個人情況選用；孕期、服藥或患病人士，請先諮詢醫師。',' Check with a practitioner before using herbs if you are pregnant, take medication or have a medical condition.'):'');
   put('<small class="safety">'+warning+'</small>');
