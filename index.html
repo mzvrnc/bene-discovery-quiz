@@ -163,7 +163,7 @@ const weights = [
   [100,85,70], [85,85,70], [85,70,85],
   [100,85,70], [100,85,85], [100,85,70]
 ];
-function scores(values,allowMild=true) {
+function scores(values,version='jan27-v4') {
   if (values.length !== items.length || items.some((_,n)=>!Number.isInteger(values[n]) || values[n]<0 || values[n]>4)) return [];
   const evidence = types.map(()=>[]);
   items.forEach(([c,j],n)=>{ evidence[c][j] = values[n]; });
@@ -174,11 +174,17 @@ function scores(values,allowMild=true) {
     if (!signs.length) return;
     const w = weights[c];
     const total = signs.reduce((sum,v,j)=>sum+v*w[j],0)*25 / w.reduce((sum,v)=>sum+v,0);
-    // Draft minimum for these shortened subscales, not the original pattern-specific gates.
+    // Keep legacy results stable for cached quizzes and retries.
     if (signs.filter(v=>v>=2).length<2) return;
+    if(version==='jan27-v4'){
+      if(total>=55) qualified.push([c,total]);
+      else if(total>=40) mild.push([c,total,'mild']);
+      return;
+    }
     if (total >= (c===6 ? 50 : 55)) qualified.push([c,total]);
-    else if (allowMild) mild.push([c,total,'mild']);
+    else if (version==='jan27-v3') mild.push([c,total,'mild']);
   });
+  if(version==='jan27-v4') return qualified.concat(mild).sort((a,b)=>b[1]-a[1]).slice(0,3);
   return (qualified.length ? qualified : mild).sort((left,right)=>right[1]-left[1]);
 }
 const pairings = [
@@ -241,7 +247,7 @@ function eventResult() {
     button.disabled=true;
     status.textContent=t('正在儲存測驗結果…','Saving your result…');
     try {
-      await post('/submit',{key:record.key,answers,language:record.language,version:'jan27-v3'});
+      await post('/submit',{key:record.key,answers,language:record.language,version:'jan27-v4'});
       record.saved=true;
       status.textContent='';
       button.disabled=false;
@@ -456,10 +462,11 @@ function result(rows) {
   page('<h1>'+t('你的體質<em>探索報告</em>','Your <em>constitution</em> report')+'</h1>','report');
   const content=document.createElement('div');app.append(content);
   const put=html=>content.insertAdjacentHTML('beforeend',html);
+  const category=level=>level==='mild'?t('輕微體質傾向','Mild tendency'):t('主要體質傾向','Main tendency');
   const rank=v=>1+visible.findIndex(row=>row[1]===v);
   const frequency=en?['Never','Rarely','Sometimes','Often','Almost always']:['從不','很少','有時','經常','總是'];
   if(!visible.length){
-    put('<p class="deck">'+t('本次回答未顯示明顯傾向。','Your answers did not highlight a tendency.')+'</p>');
+    put('<p class="deck">'+t('你的答案未顯示足夠的相關特徵，暫時未能判斷明顯的體質傾向。','Your answers showed too few related signs to identify a clear constitution tendency.')+'</p>');
   }else{
     const [first,value,level]=visible[0];
     const mildLabel=level==='mild'?t('輕微體質傾向','Mild constitution tendencies'):'';
@@ -473,11 +480,11 @@ function result(rows) {
       '<div class="tags">'+t('體質探索 · 24 題','Body Constitution Discovery · 24 questions')+'</div></div>'+
       '<div class="art">'+emblem+'<span class="'+(value===null?'':'number')+'">'+(value===null?t('日常平衡','Daily balance'):scaled(value)+'<small style="color:inherit">'+t('滿分 100','out of 100')+'</small>')+'</span></div></div>');
     if(value!==null){
-      put('<h3 class="rule label">'+(mildLabel||t('你的主要體質傾向','Your top tendencies'))+'</h3><div class="ranks">'+
-        visible.map(([c,v])=>'<a href="#result-'+c+'" style="'+tint(c)+'"><span class="rank">'+rank(v)+'</span><span>'+types[c][en]+'</span><span class="track"><i style="width:'+v+'%"></i></span><span class="score">'+scaled(v)+'</span></a>').join('')+'</div>');
+      put('<h3 class="rule label">'+(mildLabel||t('你的體質傾向','Your top tendencies'))+'</h3><div class="ranks">'+
+        visible.map(([c,v,level])=>'<a href="#result-'+c+'" style="'+tint(c)+'"><span class="rank">'+rank(v)+'</span><span>'+types[c][en]+'<small style="font-size:13px">'+category(level)+'</small></span><span class="track"><i style="width:'+v+'%"></i></span><span class="score">'+scaled(v)+'</span></a>').join('')+'</div>');
     }
   }
-  for(const [c,v] of visible){
+  for(const [c,v,level] of visible){
     const evidence=[];
     items.forEach(([category,j],n)=>{
       if(category===c&&a[n]>=2)evidence.push('<li>'+frequency[a[n]]+' — '+sign(c,j,n)+'</li>');
@@ -485,7 +492,7 @@ function result(rows) {
     const answers=c===7?'<p>'+t('你對所有情況，包括精力不足，都選了「從不」或「很少」。','You selected Never or Rarely for all signs, including low energy.')+'</p>':'<ul>'+evidence.join('')+'</ul>';
     const article=document.createElement('article');
     article.id='result-'+c;article.style.cssText=tint(c);
-    article.innerHTML='<h2>'+types[c][en]+'</h2><p>'+descriptions[c][en]+'</p><div class="evidence"><h3 class="label">'+t('你的答案反映了甚麼？','What your answers showed')+'</h3>'+answers+'</div>';
+    article.innerHTML=(v===null?'':'<div class="label">'+category(level)+'</div>')+'<h2>'+types[c][en]+'</h2><p>'+descriptions[c][en]+'</p><div class="evidence"><h3 class="label">'+t('你的答案反映了甚麼？','What your answers showed')+'</h3>'+answers+'</div>';
     if(c===8){
       article.insertAdjacentHTML('beforeend','<h3 class="label">'+t('下一步','Next step')+'</h3><p>'+t('建議諮詢註冊中醫師作個別評估，並避開已知致敏原。','Consult a registered TCM practitioner for an individual assessment and avoid known allergens.')+'</p>');
     }else{
