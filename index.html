@@ -94,6 +94,9 @@ figcaption span{display:block;font-size:14px;color:var(--muted);margin-top:3px}
 .report>button.outline{align-self:center;background:transparent;border:0;text-decoration:underline;text-underline-offset:4px;min-height:44px}
 .report .shop{background:#58382b;color:white;align-self:center;padding:12px 24px}
 .track{border:1px solid #c6bbae}.track i{box-shadow:inset 0 0 0 1px #60534b60}
+.report{max-width:760px}.report header{padding:max(12px,env(safe-area-inset-top)) 0 10px}.report header img{width:min(88%,350px)}.report h1{margin-top:20px}
+.report article p,.report article li,.report .deck{font-size:19px;line-height:1.6}.report .label,.report .tags,.report .ranks small,.report .art-note,.report .safety,.report figcaption span{font-size:16px!important;line-height:1.45}.report figcaption,.report .ranks a{font-size:18px}.report .herbs{grid-template-columns:repeat(auto-fit,minmax(102px,1fr));gap:12px}.report figure canvas,.report figure .herb-slot{width:min(100%,90px)}.report .hero .names{padding:18px;gap:18px}.report .brand-end img{width:min(85%,300px)}.brand-end a{font-size:18px;overflow-wrap:anywhere}.brand-end{padding:20px 8px}.report.export-layout{width:390px!important;max-width:390px;padding-inline:16px}.export-layout h1{font-size:38px}.export-layout .hero h2{font-size:32px}.export-layout .ranks a{grid-template-columns:28px 1fr 40px 78px;gap:6px}
+.art{color:#fffef9;background:linear-gradient(15deg,#2d1f17a8,transparent 70%),radial-gradient(ellipse at 10% 26%,var(--wash),transparent 64%),linear-gradient(135deg,var(--accent),#e3c2a2)}
 </style><main id="app"></main><script>
 // Draft Discovery Card traits. Each row contains three independent frequency items.
 const types=[
@@ -290,8 +293,8 @@ function eventResult() {
 // Read the report's real line breaks and boxes so the PNG follows the current viewport.
 function reportImage(content,qr){
   const page=app.getBoundingClientRect(),logo=app.querySelector('header img');
-  const space=Math.max(0,page.width*.20-(logo.getBoundingClientRect().top-page.top));
-  const height=content.getBoundingClientRect().bottom-page.top+space+344;
+  const space=0;
+  const height=content.getBoundingClientRect().bottom-page.top+space+367;
   // Bound the backing store on mobile, including long three-tendency reports.
   const scale=Math.min(1080/page.width,14500/height,Math.sqrt(13500000/(page.width*height)));
   const canvas=document.createElement('canvas');
@@ -332,7 +335,9 @@ function reportImage(content,qr){
   }
   function artwork(el,s,w,h){
     const tone=s.getPropertyValue('--tone'),wash=s.getPropertyValue('--wash');
-    ctx.fillStyle=tone;ctx.fillRect(0,0,w,h);
+    const base=ctx.createLinearGradient(0,0,w,h);base.addColorStop(0,s.getPropertyValue('--accent'));base.addColorStop(1,'#e3c2a2');ctx.fillStyle=base;ctx.fillRect(0,0,w,h);
+    ctx.save();ctx.scale(w,h);const glow=ctx.createRadialGradient(.1,.26,0,.1,.26,.78);glow.addColorStop(0,wash);glow.addColorStop(1,wash+'00');ctx.fillStyle=glow;ctx.fillRect(0,0,1,1);ctx.restore();
+    const shade=ctx.createLinearGradient(w*.4,h,w*.65,0);shade.addColorStop(0,'#2d1f17a8');shade.addColorStop(.7,'#2d1f1700');ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
     const box=el.getBoundingClientRect(),svg=el.querySelector('svg').getBoundingClientRect();
     ctx.translate(svg.left-box.left,svg.top-box.top);ctx.scale(svg.width/100,svg.width/100);
     ctx.globalAlpha=.72;ctx.strokeStyle=s.color;ctx.lineWidth=.6;
@@ -386,12 +391,17 @@ function reportImage(content,qr){
   ctx.font='16px sans-serif';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillStyle='#695947';
   ctx.fillText(t('掃描二維碼重新測試','Scan to retake the quiz'),center,end+150);
   const foot=end+194;
-  ctx.fillStyle='#df582e';ctx.fillRect(page.left,foot,page.width,150);
+  ctx.fillStyle='#df582e';ctx.fillRect(page.left,foot,page.width,173);
   ctx.save();ctx.globalCompositeOperation='multiply';ctx.imageSmoothingEnabled=true;
-  ctx.drawImage(logo,center-85,foot+20,170,170*210/895);ctx.restore();
-  ctx.fillStyle='#26150c';ctx.font='16px sans-serif';
-  ctx.fillText('www.houseofbene.com',center,foot+74);
-  ctx.fillText('contact@houseofbene.com',center,foot+101);
+  ctx.drawImage(logo,center-145,foot+12,290,290*210/895);ctx.restore();
+  ctx.fillStyle='#26150c';ctx.font='18px sans-serif';
+  ctx.fillText(t('官方網站 | ','Website | ')+'www.houseofbene.com',center,foot+91);
+  if(en){
+    ctx.fillText('TCM consultations & product orders',center,foot+120);
+    ctx.fillText('contact@houseofbene.com',center,foot+144);
+  }else{
+    ctx.fillText('中醫諮詢及產品訂購｜contact@houseofbene.com',center,foot+126,page.width-16);
+  }
   const png=canvas.toDataURL('image/png');
   canvas.width=canvas.height=1;
   return png;
@@ -410,7 +420,8 @@ function imageOption(content,title,ready){
         new Promise((_,reject)=>setTimeout(()=>reject(Error('Report assets timed out')),12000))
       ]);
       if(!root.isConnected)return;
-      const image=new Image();image.alt=title;image.src=reportImage(content,qr);
+      const image=new Image();image.alt=title;app.classList.add('export-layout');
+      try{image.src=reportImage(content,qr)}finally{app.classList.remove('export-layout')}
       if(!image.src.startsWith('data:image/png'))throw Error('PNG unavailable');
       const link=document.createElement('a');
       link.className='download';link.href=image.src;link.download='BENE-constitution.png';
@@ -432,7 +443,8 @@ const visuals=[['astragalus','codonopsis','jujube'],[0,1,2],[3,4,5],['peel',6,7]
 const tones=[['#fbe5e8', '#fbe5e8'], ['#fcece2', '#fcece2'], ['#fcf4d9', '#fcf4d9'], ['#e7f5eb', '#e7f5eb'], ['#e0f4f4', '#e0f4f4'], ['#e6f0fb', '#e6f0fb'], ['#dfe5f4', '#dfe5f4'], ['#f9e8f5', '#f9e8f5'], ['#eae8f9', '#eae8f9']];
 const emblem='<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width=".6" aria-hidden="true">'+
  [[50,50],[50,28],[50,72],[28,50],[72,50]].map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="22"/>').join('')+'</svg>';
-const tint=c=>'--tone:'+tones[c][0]+';--wash:'+tones[c][1];
+const accents=['#a65441','#96633e','#936e31','#527663','#417b76','#546f86','#756385','#a16071','#716383'];
+const tint=c=>'--accent:'+accents[c]+';--tone:'+tones[c][0]+';--wash:'+tones[c][1];
 function loadImage(file) {
   const img=new Image();
   return new Promise(resolve=>{
@@ -536,7 +548,7 @@ function result(rows) {
   btn(t('重新測試','Retake the quiz'),home).className='outline';
   app.insertAdjacentHTML('beforeend','<a class="download shop" target="_blank" rel="noopener" href="https://www.houseofbene.com/">'+t('了解本繕之研的產品及服務','Explore BENE products and services')+' ↗</a>');
   backButton(()=>{i=items.length-1;question()});
-  app.insertAdjacentHTML('beforeend','<div class="brand-end"><img src="assets/bene.png" alt="BENE 本繕之研"><a href="https://www.houseofbene.com/">www.houseofbene.com</a><a href="mailto:contact@houseofbene.com">contact@houseofbene.com</a></div>');
+  app.insertAdjacentHTML('beforeend','<div class="brand-end"><img src="assets/bene.png" alt="BENE 本繕之研"><a href="https://www.houseofbene.com/">'+t('官方網站 | ','Website | ')+'www.houseofbene.com</a><a href="mailto:contact@houseofbene.com">'+t('中醫諮詢及產品訂購｜','TCM consultations &amp; product orders | ')+'contact@houseofbene.com</a></div>');
 }
 home()
 </script></html>
