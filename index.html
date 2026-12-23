@@ -87,6 +87,7 @@ figcaption span{display:block;font-size:14px;color:var(--muted);margin-top:3px}
 @media(max-width:530px){.herbs[style*="4"]{grid-template-columns:repeat(2,1fr)}.hero .names{gap:22px}.ranks{padding:0 12px}.ranks a{font-size:15px;gap:7px;grid-template-columns:28px 1fr 15% 46px}.translation{font-size:18px}.hero .tags{font-size:14px}.report .deck:lang(en){font-size:19px}.follow{padding:20px}.hero h2{font-size:34px}}
 @media(max-height:720px){header{padding:16px 0}header img{width:150px}.question .line{margin-top:18px}.question h1{margin:22px 0}.choice{padding:10px 20px;min-height:48px}footer{padding-top:14px}}
 
+.herb-slot{aspect-ratio:1;display:grid;place-items:center;text-align:center;background:#eee8de;border-radius:14px}.intro>p{margin-bottom:28px}.report .shop{margin-top:12px}.brand-end{background:var(--flame);color:#26150c;text-align:center;padding:28px 12px;margin-top:24px}.brand-end img{display:block;width:162px;margin:0 auto 12px;mix-blend-mode:multiply}.brand-end a{display:block;color:inherit}.ranks a{grid-template-columns:28px 1fr minmax(28px,15%) 70px}
 </style><main id="app"></main><script>
 // Draft Discovery Card traits. Each row contains three independent frequency items.
 const types=[
@@ -112,21 +113,21 @@ function backButton(action) {
   btn(t('返回上一題','Back'),action,footer);
   app.append(footer);
 }
-function intro(){page('<h1>'+t('體質探索','Body Constitution Discovery')+'</h1><p>'+t('回想過去六個月的一般情況，回答以下 24 題。','Think about your usual experience over the past six months as you answer the 24 questions.')+'</p>'+(eventAPI?'':'<small>'+t('測試版：評分屬初稿，結果只供探索體質。本預覽不會儲存答案。','Testing draft. Scores are provisional and intended for wellness exploration. This preview does not save answers.')+'</small>'));btn(t('開始探索','Start quiz'),question);backButton(home)}
+function intro(){page('<h1>'+t('體質探索','Body Constitution Discovery')+'</h1><p>'+t('請根據過去6個月的情況，回答以下 24 題。','Think about your usual experience over the past six months as you answer the 24 questions.')+'</p>'+(eventAPI?'':'<small>'+t('測試版：評分屬初稿，結果只供探索體質。本預覽不會儲存答案。','Testing draft. Scores are provisional and intended for wellness exploration. This preview does not save answers.')+'</small>'));btn(t('開始探索','Start quiz'),question);backButton(home)}
 const items = Array.from({length:27}, (_,n)=>[n%9,Math.floor(n/9)]).filter(([c])=>c!==7);
 const prompts = [
-  '你平日容易感到精力不足嗎？','你會比身邊的人更怕冷嗎？',
-  '你容易口乾或喉嚨乾嗎？','你會覺得身體沉重嗎？',
-  '你的臉容易出油嗎？','你會感到情緒低落嗎？',
-  '你會覺得自己的面色暗啞嗎？','你會出現過敏反應嗎？',
-  '你稍微活動一下就會氣喘嗎？','你的手腳會冰冷嗎？',
-  '你會覺得手心或腳心發熱嗎？','你會覺得喉嚨有痰嗎？',
-  '你會覺得嘴裏有苦味嗎？','你有多常感到焦慮不安或精神鬱悶？',
-  '你輕輕碰撞一下就會有瘀青嗎？','沒有感冒時，你也會鼻癢或打噴嚏嗎？',
-  '你稍微活動一下就會出汗嗎？','你吃了冷的食物後會感到不適嗎？',
-  '你的大便會乾硬嗎？','你會覺得嘴裏黏黏的嗎？',
-  '你的臉上會長暗瘡嗎？','你會不自覺地嘆氣嗎？',
-  '你容易有黑眼圈嗎？','你的皮膚容易受到刺激嗎？'
+  '您平日容易感到精力不足嗎？','您會比身邊的人更怕冷嗎？',
+  '您容易口乾或喉嚨乾嗎？','您會覺得身體沉重嗎？',
+  '您的臉容易出油嗎？','您會感到情緒低落嗎？',
+  '您會覺得自己的面色暗啞嗎？','您會出現過敏反應嗎？',
+  '您稍微活動一下就會氣喘嗎？','您的手腳會冰冷嗎？',
+  '您會覺得手心或腳心發熱嗎？','您會覺得喉嚨有痰嗎？',
+  '您會覺得嘴裏有苦味嗎？','您有多常感到焦慮不安或精神鬱悶？',
+  '您輕輕碰撞一下就會有瘀青嗎？','沒有感冒時，您也會鼻癢或打噴嚏嗎？',
+  '您稍微活動一下就會出汗嗎？','您吃了冷的食物後會感到不適嗎？',
+  '您的大便會乾硬嗎？','您會覺得嘴裏黏黏的嗎？',
+  '您的臉上會長暗瘡嗎？','您會不自覺地嘆氣嗎？',
+  '您容易有黑眼圈嗎？','您的皮膚容易受到刺激嗎？'
 ];
 function question() {
   const [c,j]=items[i];
@@ -235,7 +236,7 @@ function eventResult() {
   app.append(section);
   function received(){
     section.setAttribute('role','status');
-    section.textContent=t('謝謝你與我們分享！我們會根據你的體質探索結果，透過電郵送上專屬建議。','Thank you for sharing! We’ll follow up by email with suggestions based on your results.');
+    section.textContent=t('謝謝您與我們分享！我們會根據您的體質探索結果，透過電郵送上專屬建議。','Thank you for sharing! We’ll follow up by email with suggestions based on your results.');
   }
   if(record.sent){received();return}
   section.innerHTML='<h3>'+
@@ -259,7 +260,7 @@ function eventResult() {
       const reason=error.message==='timeout'?t('連線逾時。','Connection timed out. '):
         /^HTTP [0-9]{3}$/.test(error.message)?t('儲存服務未能確認結果。','The service could not confirm your result. ')+'('+error.message+') ':
         t('未能連接儲存服務。','Could not reach the save service. ');
-      status.textContent=reason+t('電郵請求尚未提交。請保持此頁開啟，切換網絡後重試。你仍可儲存結果圖片。','Your email request has not been sent. Keep this page open and retry on another network. You can still save the image.');
+      status.textContent=reason+t('電郵請求尚未提交。請保持此頁開啟，切換網絡後重試。您仍可儲存結果圖片。','Your email request has not been sent. Keep this page open and retry on another network. You can still save the image.');
       const retry=btn(t('重試','Retry'),save,status);
       retry.type='button';
     }
@@ -284,7 +285,7 @@ function eventResult() {
 function reportImage(content,qr){
   const page=app.getBoundingClientRect(),logo=app.querySelector('header img');
   const space=Math.max(0,page.width*.20-(logo.getBoundingClientRect().top-page.top));
-  const height=content.getBoundingClientRect().bottom-page.top+space+194;
+  const height=content.getBoundingClientRect().bottom-page.top+space+344;
   // Bound the backing store on mobile, including long three-tendency reports.
   const scale=Math.min(1080/page.width,14500/height,Math.sqrt(13500000/(page.width*height)));
   const canvas=document.createElement('canvas');
@@ -386,6 +387,13 @@ function reportImage(content,qr){
   ctx.drawImage(qr,center-65,end+12,130,130);
   ctx.font='16px sans-serif';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillStyle='#695947';
   ctx.fillText(t('掃描二維碼重新測試','Scan to retake the quiz'),center,end+150);
+  const foot=end+194;
+  ctx.fillStyle='#df582e';ctx.fillRect(page.left,foot,page.width,150);
+  ctx.save();ctx.globalCompositeOperation='multiply';ctx.imageSmoothingEnabled=true;
+  ctx.drawImage(logo,center-85,foot+20,170,170*210/895);ctx.restore();
+  ctx.fillStyle='#26150c';ctx.font='16px sans-serif';
+  ctx.fillText('www.houseofbene.com',center,foot+74);
+  ctx.fillText('contact@houseofbene.com',center,foot+101);
   const png=canvas.toDataURL('image/png');
   canvas.width=canvas.height=1;
   return png;
@@ -410,7 +418,7 @@ function imageOption(content,title,ready){
       link.className='download';link.href=image.src;link.download='BENE-constitution.png';
       link.textContent=t('下載圖片','Download PNG');
       const tip=document.createElement('small');
-      tip.textContent=t('你也可以長按下方圖片儲存。','On mobile, you can also press and hold the image to save it.');
+      tip.textContent=t('您也可以長按下方圖片儲存。','On mobile, you can also press and hold the image to save it.');
       const preview=document.createElement('div');root.append(preview);
       preview.append(link,tip,image);action.hidden=true;
       btn(t('收起圖片','Close image'),()=>{preview.remove();action.hidden=false;action.focus()},preview).className='quiet';
@@ -422,7 +430,7 @@ function imageOption(content,title,ready){
   },root);
 }
 // Entries align with the reviewed pairing lists. Numbers identify illustrated atlas cells.
-const visuals=[['astragalus','codonopsis','jujube'],[0,1,2],[3,4,5],['peel',6,7],[8,9,10],[11,'peel',12,13],[14,15,16],[17,18,'lotus']];
+const visuals=[['astragalus','codonopsis','jujube'],[0,1,2],[3,4,5],['peel',6,7],[8,9,10],[11,'peel',12,13],[14,15,16],[17,18,19]];
 const tones=[
  ['#a65441','#f3e0d7'],['#96633e','#f8e7d5'],['#936e31','#f7edce'],
  ['#527663','#e0ede4'],['#417b76','#dceceb'],['#546f86','#e3ebf4'],
@@ -449,7 +457,12 @@ function herbTile(id,zh,english){
   canvas.width=canvas.height=300;canvas.setAttribute('aria-hidden','true');
   figure.append(canvas,label);
   const illustrated=typeof id==='number';
-  const asset=illustrated?(atlas??=loadImage('atlas-v2.jpg')):loadImage(id+'.jpg');
+  if(!illustrated){
+    const placeholder=document.createElement('small');placeholder.className='herb-slot';
+    placeholder.textContent=t('參考圖待補','Illustration pending');
+    canvas.replaceWith(placeholder);return {figure,ready:Promise.resolve()};
+  }
+  const asset=atlas??=loadImage('atlas-v2.jpg');
   const ready=asset.then(img=>{
     if(!img){canvas.hidden=true;canvas.style.display='none';return}
     const g=canvas.getContext('2d');
@@ -467,75 +480,69 @@ const scaled=v=>Number(v.toFixed(1));
 const sign=(c,j,n)=>n===0?t('感到精力不足','feel low on energy'):types[c][2+j*2+en];
 function result(rows) {
   const visible=rows.slice(0,3),ready=[];
-  const title=t('你的體質探索報告','Your constitution report');
-  page('<h1>'+t('你的體質<em>探索報告</em>','Your <em>constitution</em> report')+'</h1>','report');
+  const title=t('您的體質分析報告','Your constitution report');
+  page('<h1>'+t('您的體質<em>分析報告</em>','Your <em>constitution</em> report')+'</h1>','report');
   const content=document.createElement('div');app.append(content);
   const put=html=>content.insertAdjacentHTML('beforeend',html);
   const category=level=>(level==='closest'||level==='mild')?t('輕微體質傾向','Mild tendency'):t('主要體質傾向','Main tendency');
   const rank=v=>1+visible.findIndex(row=>row[1]===v);
   const frequency=en?['Never','Rarely','Sometimes','Often','Almost always']:['從不','很少','有時','經常','總是'];
   if(!visible.length){
-    put('<p class="deck">'+t('你的答案未顯示足夠的相關特徵，暫時未能判斷明顯的體質傾向。','Your answers showed too few related signs to identify a clear constitution tendency.')+'</p>');
+    put('<p class="deck">'+t('您的答案未顯示足夠的相關特徵，暫時未能判斷明顯的體質傾向。','Your answers showed too few related signs to identify a clear constitution tendency.')+'</p>');
   }else{
     const [first,value,level]=visible[0];
     const mildLabel=level==='closest'?category(level):level==='mild'?t('輕微體質傾向','Mild constitution tendencies'):'';
     const leaders=visible.filter(([,v])=>v===value).map(([c])=>c);
     const names=index=>leaders.map(c=>types[c][index]).join(index?' · ':'、');
     const tied=leaders.length>1;
-    put('<p class="deck">'+t('以下是你過去六個月的體質傾向。','Here’s what your answers suggest about the past six months.')+'</p>');
+    put('<p class="deck">'+t('以下是您過去六個月的體質傾向。','Here’s what your answers suggest about the past six months.')+'</p>');
     put('<div class="hero" style="'+tint(first)+'"><div class="names"><div><div class="label">'+
       (mildLabel|| (tied?t('並列首位','Equal top tendencies'):t('主要體質傾向','Leading tendency')))+
       '</div><h2>'+names(en)+'</h2><div class="translation" lang="'+t('en','zh-Hant')+'">'+names(1-en)+'</div></div>'+
-      '<div class="tags">'+t('體質探索 · 24 題','Body Constitution Discovery · 24 questions')+'</div></div>'+
-      '<div class="art">'+emblem+'<span class="'+(value===null?'':'number')+'">'+(value===null?t('日常平衡','Daily balance'):scaled(value)+'<small style="color:inherit">'+t('滿分 100','out of 100')+'</small>')+'</span></div></div>');
+      '<div class="tags">'+leaders.map(c=>(tied?types[c][en]+' · ':'')+[0,1,2].map(j=>types[c][2+j*2+en]).join(t('、',' · '))).join('<br>')+'</div></div>'+
+      '<div class="art">'+emblem+'<span class="'+(value===null?'':'number')+'">'+(value===null?t('日常平衡','Daily balance'):scaled(value)+'<small style="color:inherit">/100</small>')+'</span></div></div>');
     if(value!==null){
-      put('<h3 class="rule label">'+(mildLabel||t('你的體質傾向','Your top tendencies'))+'</h3><div class="ranks">'+
-        visible.map(([c,v,level])=>'<a href="#result-'+c+'" style="'+tint(c)+'"><span class="rank">'+rank(v)+'</span><span>'+types[c][en]+'<small style="font-size:13px">'+category(level)+'</small></span><span class="track"><i style="width:'+v+'%"></i></span><span class="score">'+scaled(v)+'</span></a>').join('')+'</div>');
+      put('<h3 class="rule label">'+(mildLabel||t('您的體質傾向','Your top tendencies'))+'</h3><div class="ranks">'+
+        visible.map(([c,v,level])=>'<a href="#result-'+c+'" style="'+tint(c)+'"><span class="rank">'+rank(v)+'</span><span>'+types[c][en]+'<small style="font-size:13px">'+category(level)+'</small></span><span class="track"><i style="width:'+v+'%"></i></span><span class="score">'+scaled(v)+'/100</span></a>').join('')+'</div>');
     }
   }
-  for(const [c,v,level] of visible){
+  for(const [index,[c,v,level]] of visible.entries()){
     const evidence=[];
     items.forEach(([category,j],n)=>{
       if(category===c&&a[n]>=2&&level==='closest') evidence.push('<li>'+t(prompts[n],'How often do you '+(n===0?'feel low on energy':types[c][3+j*2])+'?')+' — '+frequency[a[n]]+'</li>');
       else if(category===c&&a[n]>=2)evidence.push('<li>'+frequency[a[n]]+' — '+sign(c,j,n)+'</li>');
     });
-    const answers=c===7?'<p>'+t('你對所有情況，包括精力不足，都選了「從不」或「很少」。','You selected Never or Rarely for all signs, including low energy.')+'</p>':'<ul>'+evidence.join('')+'</ul>';
+    const answers=c===7?'<p>'+t('您對所有情況，包括精力不足，都選了「從不」或「很少」。','You selected Never or Rarely for all signs, including low energy.')+'</p>':'<ul>'+evidence.join('')+'</ul>';
     const article=document.createElement('article');
     article.id='result-'+c;article.style.cssText=tint(c);
-    article.innerHTML=(v===null?'':'<div class="label">'+category(level)+'</div>')+'<h2>'+types[c][en]+'</h2><p>'+descriptions[c][en]+'</p><div class="evidence"><h3 class="label">'+t('你的答案反映了甚麼？','What your answers showed')+'</h3>'+answers+'</div>';
+    article.innerHTML=(v===null?'':'<div class="label">'+category(level)+'</div>')+'<h2>'+(visible.length>1?(index+1)+'. ':'')+types[c][en]+'</h2><p>'+descriptions[c][en]+'</p><div class="evidence"><h3 class="label">'+t('您的主要特徵：','Your key characteristics')+'</h3>'+answers+'</div>';
     if(level==='closest') article.querySelector('h2').after(article.querySelector('.evidence'));
     if(c===8){
-      article.insertAdjacentHTML('beforeend','<h3 class="label">'+t('下一步','Next step')+'</h3><p>'+t('建議諮詢註冊中醫師作個別評估，並避開已知致敏原。','Consult a registered TCM practitioner for an individual assessment and avoid known allergens.')+'</p>');
+      article.insertAdjacentHTML('beforeend','<h3 class="label">'+t('下一步','Next step')+'</h3><p>'+t('因為特稟質的複雜性，建議諮詢註冊中醫師作更詳細個別評估，並避開已知過敏原。','Given the complexity of Special Constitution, consult a registered TCM practitioner for a detailed individual assessment and avoid known allergens.')+'</p>');
     }else{
       const pair=pairings[c],zh=pair[2].split('、'),english=pair[3].split(', ');
-      article.insertAdjacentHTML('beforeend','<h3 class="label">'+t('建議食材','Suggested foods')+'</h3><p>'+pair[en]+'</p><h3 class="label">'+t('草本圖鑑','Herb guide')+'</h3>');
+      article.insertAdjacentHTML('beforeend','<h3 class="label">'+t('建議食材','Suggested foods')+'</h3><p>'+pair[en]+'</p><h3 class="label">'+t('建議藥材草本','Suggested herbs')+'</h3>');
       const grid=document.createElement('div');grid.className='herbs';grid.style.setProperty('--count',zh.length);
       visuals[c].forEach((id,n)=>{
         const tile=herbTile(id,zh[n],english[n][0].toUpperCase()+english[n].slice(1));
         grid.append(tile.figure);ready.push(tile.ready);
       });
       article.append(grid);
-      const note=c===0?t('BENE 實物照片','BENE photographs'):c===3||c===5||c===7?
-        t((c===7?'蓮子':'陳皮')+'為 BENE 實物照片，其餘為示意插圖。','BENE photo of '+(c===7?'lotus seed':'aged tangerine peel')+'. Other herbs are illustrated.'):
-        t('草本插圖僅供參考。','Herb illustrations are for reference only.');
+      const note=t('藥材草本圖片僅供參考。','Herb illustrations are for reference only.');
       article.insertAdjacentHTML('beforeend','<small class="art-note">'+note+'</small>');
     }
     content.append(article);
   }
-  if(visible.some(row=>row[2]==='closest')) put('<p class="deck">'+t('你的答案未顯示主要體質傾向。以上輕微傾向根據你個別的回答列出。如想更準確地了解自己的體質，建議向註冊中醫師預約面診，作個別評估。','Your answers did not show a strong constitution tendency. The mild tendencies above reflect individual answers you gave. For a more precise assessment, consider an in-person consultation with a registered TCM practitioner.')+'</p>');
-  const warning=t('結果只供體質探索，並非診斷。','This wellness report is for information only and is not a diagnosis.')+
+  if(visible.some(row=>row[2]==='closest')) put('<p class="deck">'+t('您的答案未顯示主要體質傾向。以上輕微傾向根據您個別的回答列出。如想更準確地了解自己的體質，建議向註冊中醫師預約面診，作個別評估。','Your answers did not show a strong constitution tendency. The mild tendencies above reflect individual answers you gave. For a more precise assessment, consider an in-person consultation with a registered TCM practitioner.')+'</p>');
+  const warning=t('本體質測試結果僅供參考，並非作直接診斷用途。','This wellness report is for information only and is not a diagnosis.')+
     (visible.some(([c])=>c!==8)?t('草本須按個人情況選用；孕期、服藥或患病人士，請先諮詢醫師。',' Check with a practitioner before using herbs if you are pregnant, take medication or have a medical condition.'):'');
   put('<small class="safety">'+warning+'</small>');
-  const quiz='https://quiz.houseofbene.com/';
-  const again=t('重新測試','Retake the quiz');
-  put('<div class="connect"><div><a class="again" href="'+quiz+'" target="_blank" rel="noopener">'+again+' ↗</a>'+
-    '<a href="https://www.houseofbene.com/" target="_blank" rel="noopener">www.houseofbene.com</a>'+
-    '<small class="contact">'+t('諮詢及產品查詢','Consultations &amp; product enquiries')+'</small>'+
-    '<a href="mailto:contact@houseofbene.com">contact@houseofbene.com</a></div></div>');
   imageOption(content,title,ready);
   if(eventAPI)eventResult();
-  btn(t('重新開始','Start again'),home).className='outline';
+  btn(t('重新測試','Retake the quiz'),home).className='outline';
+  app.insertAdjacentHTML('beforeend','<a class="download shop" target="_blank" rel="noopener" href="https://www.houseofbene.com/">'+t('了解本繕之研的產品及服務','Explore BENE products and services')+' ↗</a>');
   backButton(()=>{i=items.length-1;question()});
+  app.insertAdjacentHTML('beforeend','<div class="brand-end"><img src="assets/bene.png" alt="BENE 本繕之研"><a href="https://www.houseofbene.com/">www.houseofbene.com</a><a href="mailto:contact@houseofbene.com">contact@houseofbene.com</a></div>');
 }
 home()
 </script></html>
