@@ -456,7 +456,7 @@ function herbTile(id,zh,english){
     placeholder.textContent=t('參考圖待補','Illustration pending');
     canvas.replaceWith(placeholder);return {figure,ready:Promise.resolve()};
   }
-  const asset=illustrated?(atlas??=loadImage('atlas-v2.jpg')):loadImage('xinhui-three-lobe.jpg');
+  const asset=illustrated?(atlas??=loadImage('atlas-v2.jpg')):loadImage('xinhui-peel-bene.jpg');
   const ready=asset.then(img=>{
     if(!img){canvas.hidden=true;canvas.style.display='none';return}
     const g=canvas.getContext('2d');
