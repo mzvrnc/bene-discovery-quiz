@@ -58,7 +58,7 @@ em{color:#ac4322;font-weight:400}.report .deck{color:var(--muted);margin-bottom:
 .hero h2:lang(zh-Hant){font-size:clamp(30px,7vw,52px)}
 .translation{color:var(--brown);font:400 21px/1.3 Garamond,serif}
 .hero .tags{border-top:1px solid var(--line);padding-top:16px;font-size:15px}
-.art{padding:clamp(14px,3vw,36px);position:relative;overflow:hidden;display:flex;align-items:flex-end;color:#fffef9;background:linear-gradient(12deg,#281a12cc,transparent 72%),radial-gradient(ellipse at 10% 26%,var(--wash),transparent 64%),linear-gradient(135deg,var(--tone),#e3c2a2)}
+.art{padding:clamp(14px,3vw,36px);position:relative;overflow:hidden;display:flex;align-items:flex-end;color:var(--ink);background:var(--tone)}
 .art svg{position:absolute;width:85%;right:-12%;top:-9%;opacity:.72}
 .art span{position:relative;font:400 clamp(25px,4vw,44px)/1.08 var(--serif);overflow-wrap:anywhere}
 .art span:lang(zh-Hant){font-size:clamp(20px,4vw,30px);line-height:1.4}.art .number:lang(zh-Hant),.art .number{font-size:clamp(38px,6vw,56px);line-height:1.05}
@@ -88,6 +88,12 @@ figcaption span{display:block;font-size:14px;color:var(--muted);margin-top:3px}
 @media(max-height:720px){header{padding:16px 0}header img{width:150px}.question .line{margin-top:18px}.question h1{margin:22px 0}.choice{padding:10px 20px;min-height:48px}footer{padding-top:14px}}
 
 .herb-slot{aspect-ratio:1;display:grid;place-items:center;text-align:center;background:#eee8de;border-radius:14px}.intro>p{margin-bottom:28px}.report .shop{margin-top:12px}.brand-end{background:var(--flame);color:#26150c;text-align:center;padding:28px 12px;margin-top:24px}.brand-end img{display:block;width:162px;margin:0 auto 12px;mix-blend-mode:multiply}.brand-end a{display:block;color:inherit}.ranks a{grid-template-columns:28px 1fr minmax(28px,15%) 70px}
+/* Report actions: save, optional follow-up, navigation, shop. */
+.save button,.save a{width:auto;max-width:100%;margin-inline:auto;padding:10px 20px;background:transparent;border:1px solid var(--brown);color:var(--ink)}
+.follow button{width:auto;min-height:44px;padding:8px 20px}
+.report>button.outline{align-self:center;background:transparent;border:0;text-decoration:underline;text-underline-offset:4px;min-height:44px}
+.report .shop{background:#58382b;color:white;align-self:center;padding:12px 24px}
+.track{border:1px solid #c6bbae}.track i{box-shadow:inset 0 0 0 1px #60534b60}
 </style><main id="app"></main><script>
 // Draft Discovery Card traits. Each row contains three independent frequency items.
 const types=[
@@ -195,11 +201,11 @@ function scores(values,version='jan27-v5') {
 const pairings = [
  ['雞肉、小米、淮山、南瓜','Chicken, millet, Chinese yam, pumpkin','黃芪、黨參、紅棗','Astragalus, codonopsis, red dates'],
  ['羊肉、核桃、栗子、韭菜','Lamb, walnut, chestnut, chives','生薑、肉桂、小茴香','Ginger, cinnamon, fennel'],
- ['鴨肉、雪梨、百合、桑椹','Duck, pear, lily bulb, mulberry','石斛、麥冬、玉竹',"Dendrobium, ophiopogon root, Solomon’s seal"],
- ['雞胸肉、白蘿蔔、薏米、赤小豆','Chicken breast, white radish, coix seed, rice bean','陳皮、茯苓、荷葉','Aged tangerine peel, poria, lotus leaf'],
+ ['鴨肉、雪梨、百合、銀耳','Duck, pear, lily bulb, tremella','石斛、麥冬、玉竹',"Dendrobium, ophiopogon root, Solomon’s seal"],
+ ['雞胸肉、白蘿蔔、薏米、南豆','Chicken breast, white radish, coix seed, hyacinth bean','陳皮、茯苓、荷葉','Aged tangerine peel, poria, lotus leaf'],
  ['瘦豬肉、冬瓜、綠豆、青瓜','Lean pork, winter melon, mung beans, cucumber','蒲公英、赤小豆、菊花','Dandelion, rice bean, chrysanthemum'],
  ['蚌肉、柑橘、白蘿蔔、茼蒿','Clam, citrus, white radish, crown daisy','玫瑰花、陳皮、佛手、綠萼梅','Rose, aged tangerine peel, Chinese bergamot, green plum blossom'],
- ['瘦牛肉、黑木耳、洋蔥、山楂','Lean beef, black fungus, onion, hawthorn','田七、丹參、藏紅花','Notoginseng, red sage, saffron'],
+ ['瘦牛肉、黑木耳、洋蔥、山楂','Lean beef, black fungus, onion, hawthorn','三七、丹參、藏紅花','Notoginseng, red sage, saffron'],
  ['保持多樣、均衡的飲食。','Enjoy a varied, balanced diet.','淮山、南棗、蓮子','Chinese yam, southern jujube, lotus seed']
 ];
 const eventAPI = 'https://bene-quiz-api.throbbing-boat-fb18.workers.dev';
@@ -326,15 +332,7 @@ function reportImage(content,qr){
   }
   function artwork(el,s,w,h){
     const tone=s.getPropertyValue('--tone'),wash=s.getPropertyValue('--wash');
-    function layer(gradient,a,b,stop=1){
-      gradient.addColorStop(0,a);gradient.addColorStop(stop,b);
-      ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);
-    }
-    layer(ctx.createLinearGradient(0,0,w,h),tone,'#e3c2a2');
-    ctx.save();ctx.scale(w,h);
-    layer(ctx.createRadialGradient(.1,.26,0,.1,.26,.82),wash,wash+'00');
-    ctx.restore();
-    layer(ctx.createLinearGradient(w*.42,h,w*.68,0),'#2d1f17a8','#2d1f1700',.7);
+    ctx.fillStyle=tone;ctx.fillRect(0,0,w,h);
     const box=el.getBoundingClientRect(),svg=el.querySelector('svg').getBoundingClientRect();
     ctx.translate(svg.left-box.left,svg.top-box.top);ctx.scale(svg.width/100,svg.width/100);
     ctx.globalAlpha=.72;ctx.strokeStyle=s.color;ctx.lineWidth=.6;
@@ -431,11 +429,7 @@ function imageOption(content,title,ready){
 }
 // Entries align with the reviewed pairing lists. Numbers identify illustrated atlas cells.
 const visuals=[['astragalus','codonopsis','jujube'],[0,1,2],[3,4,5],['peel',6,7],[8,9,10],[11,'peel',12,13],[14,15,16],[17,18,19]];
-const tones=[
- ['#a65441','#f3e0d7'],['#96633e','#f8e7d5'],['#936e31','#f7edce'],
- ['#527663','#e0ede4'],['#417b76','#dceceb'],['#546f86','#e3ebf4'],
- ['#756385','#ebe5ef'],['#a16071','#f5e4e7'],['#716383','#eee7f2']
-];
+const tones=[['#fbe5e8', '#fbe5e8'], ['#fcece2', '#fcece2'], ['#fcf4d9', '#fcf4d9'], ['#e7f5eb', '#e7f5eb'], ['#e0f4f4', '#e0f4f4'], ['#e6f0fb', '#e6f0fb'], ['#dfe5f4', '#dfe5f4'], ['#f9e8f5', '#f9e8f5'], ['#eae8f9', '#eae8f9']];
 const emblem='<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width=".6" aria-hidden="true">'+
  [[50,50],[50,28],[50,72],[28,50],[72,50]].map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="22"/>').join('')+'</svg>';
 const tint=c=>'--tone:'+tones[c][0]+';--wash:'+tones[c][1];
@@ -457,12 +451,12 @@ function herbTile(id,zh,english){
   canvas.width=canvas.height=300;canvas.setAttribute('aria-hidden','true');
   figure.append(canvas,label);
   const illustrated=typeof id==='number';
-  if(!illustrated){
+  if(!illustrated && id!=='peel'){
     const placeholder=document.createElement('small');placeholder.className='herb-slot';
     placeholder.textContent=t('參考圖待補','Illustration pending');
     canvas.replaceWith(placeholder);return {figure,ready:Promise.resolve()};
   }
-  const asset=atlas??=loadImage('atlas-v2.jpg');
+  const asset=illustrated?(atlas??=loadImage('atlas-v2.jpg')):loadImage('xinhui-three-lobe.jpg');
   const ready=asset.then(img=>{
     if(!img){canvas.hidden=true;canvas.style.display='none';return}
     const g=canvas.getContext('2d');
@@ -495,7 +489,7 @@ function result(rows) {
     const leaders=visible.filter(([,v])=>v===value).map(([c])=>c);
     const names=index=>leaders.map(c=>types[c][index]).join(index?' · ':'、');
     const tied=leaders.length>1;
-    put('<p class="deck">'+t('以下是您過去六個月的體質傾向。','Here’s what your answers suggest about the past six months.')+'</p>');
+    put('<p class="deck">'+t('以下是根據您過去六個月的情況得出的體質傾向結果。','Here’s what your answers suggest about the past six months.')+'</p>');
     put('<div class="hero" style="'+tint(first)+'"><div class="names"><div><div class="label">'+
       (mildLabel|| (tied?t('並列首位','Equal top tendencies'):t('主要體質傾向','Leading tendency')))+
       '</div><h2>'+names(en)+'</h2><div class="translation" lang="'+t('en','zh-Hant')+'">'+names(1-en)+'</div></div>'+
